@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DUELO ONLINE - オンライン対戦ボードゲーム</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for procedural sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+JP:wght@400;600;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      color: #f1f5f9;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.14), transparent 45%),
+        linear-gradient(180deg, #060913 0%, #0b1222 55%, #070b16 100%);
+    }
+
+    .font-num {
+      font-family: 'Rajdhani', 'Inter', sans-serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 32px 32px;
+      z-index: 0;
+    }
+
+    /* Board frame */
+    .board-frame {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      padding: 10px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0 0 1px rgba(148, 163, 184, 0.22);
+    }
+
+    .board-grid {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 7px;
+      z-index: 2;
+    }
+
+    /* Static cell containers (never destroyed on hover!) */
+    .cell {
+      position: relative;
+      border-radius: 12px;
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.9));
+      border: 1.5px solid rgba(100, 116, 139, 0.3);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .cell.center-dot::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(250, 204, 21, 0.25);
+      pointer-events: none;
+    }
+
+    .cell.kill-hint {
+      border-color: rgba(253, 224, 71, 0.78);
+      box-shadow: inset 0 0 14px rgba(253, 224, 71, 0.2);
+    }
+
+    .cell.preview-target {
+      transform: scale(1.04);
+      border-color: #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55), inset 0 0 14px rgba(56, 189, 248, 0.25);
+      z-index: 15;
+    }
+
+    .cell.preview-kill {
+      transform: scale(1.06);
+      border-color: #fde047;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.78), inset 0 0 16px rgba(250, 204, 21, 0.35);
+      z-index: 16;
+    }
+
+    .cell.preview-blocked {
+      border-color: rgba(244, 63, 94, 0.65);
+    }
+
+    /* Cell content & preview pill layers */
+    .cell-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .cell-pill {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      pointer-events: none;
+      white-space: nowrap;
+      display: none;
+    }
+
+    /* Piece chips */
+    .piece-chip {
+      position: relative;
+      width: 90%;
+      height: 90%;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .piece-p1 {
+      background: linear-gradient(155deg, #0284c7 0%, #0e7490 55%, #164e63 100%);
+      border: 2px solid #67e8f9;
+      --pin-color: #fde047;
+    }
+
+    .piece-p2 {
+      background: linear-gradient(155deg, #db2777 0%, #be185d 55%, #831843 100%);
+      border: 2px solid #f9a8d4;
+      --pin-color: #fbcfe8;
+    }
+
+    .cell.linked-glow .piece-chip {
+      box-shadow: 0 0 16px rgba(253, 224, 71, 0.78), 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    /* 8-direction protruding arrows */
+    .dir-pin {
+      position: absolute;
+      width: 0;
+      height: 0;
+      z-index: 6;
+      filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85));
+    }
+    .dir-N  { top: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+    .dir-S  { bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--pin-color); }
+    .dir-W  { left: -6px; top: 50%; transform: translateY(-50%); border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid var(--pin-color); }
+    .dir-E  { right: -6px; top: 50%; transform: translateY(-50%); border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--pin-color); }
+    .dir-NE { top: -5px; right: -5px; transform: rotate(45deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+    .dir-SE { bottom: -5px; right: -5px; transform: rotate(135deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+    .dir-SW { bottom: -5px; left: -5px; transform: rotate(225deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+    .dir-NW { top: -5px; left: -5px; transform: rotate(315deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+
+    /* Cancer chips */
+    .cancer-chip {
+      position: relative;
+      width: 90%;
+      height: 90%;
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cancer-normal {
+      background: linear-gradient(155deg, #5b21b6 0%, #3b0764 65%, #1e1b4b 100%);
+      border: 2px solid #c4b5fd;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 0 12px rgba(167, 139, 250, 0.28);
+    }
+
+    .cancer-mover {
+      background: linear-gradient(155deg, #ea580c 0%, #9a3412 65%, #431407 100%);
+      border: 2px solid #fdba74;
+      box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35), inset 0 0 12px rgba(253, 186, 116, 0.3);
+    }
+
+    .cancer-stunned {
+      border-color: #7dd3fc !important;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.65), inset 0 0 12px rgba(125, 211, 252, 0.45) !important;
+    }
+
+    /* Hand cards (5-column responsive dock) */
+    .hand-card {
+      position: relative;
+      border-radius: 13px;
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+      border: 2px solid rgba(148, 163, 184, 0.32);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .hand-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+    .hand-card.selected-p1 {
+      transform: translateY(-6px) scale(1.03);
+      border-color: #38bdf8;
+      background: linear-gradient(160deg, rgba(12, 74, 110, 0.95), rgba(15, 23, 42, 0.98));
+      box-shadow: 0 12px 22px rgba(2, 132, 199, 0.45), 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+    .hand-card.selected-p2 {
+      transform: translateY(-6px) scale(1.03);
+      border-color: #f472b6;
+      background: linear-gradient(160deg, rgba(131, 24, 67, 0.95), rgba(15, 23, 42, 0.98));
+      box-shadow: 0 12px 22px rgba(219, 39, 119, 0.45), 0 0 0 2px rgba(244, 114, 182, 0.35);
+    }
+    .hand-card.skill-card {
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    /* Buttons */
+    .btn-game {
+      border-radius: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-game:active { transform: translateY(1px) scale(0.97); }
+    .btn-cyan {
+      background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+      border: 1px solid rgba(165, 243, 252, 0.45);
+      color: #fff;
+    }
+    .btn-pink {
+      background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+      border: 1px solid rgba(251, 207, 232, 0.45);
+      color: #fff;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border: 1px solid rgba(254, 240, 138, 0.55);
+      color: #0f172a;
+    }
+    .btn-slate {
+      background: linear-gradient(135deg, rgba(51, 65, 85, 0.92), rgba(30, 41, 59, 0.95));
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+    }
+
+    /* SVG Link Overlay */
+    .link-svg {
+      position: absolute;
+      inset: 10px;
+      width: calc(100% - 20px);
+      height: calc(100% - 20px);
+      pointer-events: none;
+      z-index: 8;
+    }
+    .energy-line-dash {
+      stroke-dasharray: 5 4;
+      animation: dashFlow 0.7s linear infinite;
+    }
+
+    /* Floating Popups */
+    .float-popup {
+      position: absolute;
+      pointer-events: none;
+      z-index: 35;
+      font-weight: 900;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+      animation: floatUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -18; } }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0) scale(0.8); opacity: 0; }
+      18% { transform: translate(-50%, -12px) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -44px) scale(0.95); opacity: 0; }
+    }
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 3px); }
+      50% { transform: translate(4px, -3px); }
+      75% { transform: translate(-2px, -2px); }
+    }
+    .shake-anim { animation: boardShake 0.3s ease; }
+  </style>
+</head>
+<body>
+  <div id="app" class="relative z-10 min-h-screen flex flex-col items-center px-2 sm:px-4 py-2.5 max-w-2xl mx-auto">
+
+    <!-- ======================== HEADER ======================== -->
+    <header class="w-full flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-pink-500 flex items-center justify-center shadow-lg border border-white/25 shrink-0">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M10 6.5h4.5a2 2 0 0 1 2 2V14"/>
+            <path d="M13.5 11l3 3 3-3"/>
+          </svg>
+        </div>
+        <div class="leading-tight truncate">
+          <h1 class="font-num text-xl sm:text-2xl font-bold tracking-wider bg-gradient-to-r from-cyan-300 via-white to-pink-300 bg-clip-text text-transparent">
+            DUELO <span class="text-xs sm:text-sm font-black text-amber-300">ONLINE</span>
+          </h1>
+          <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold truncate">
+            <span id="conn-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="header-mode-label" class="truncate">ロビー待機中</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-back-lobby" class="hidden btn-game btn-slate px-2.5 py-2 text-xs">ロビーへ</button>
+        <button id="btn-help" class="btn-game btn-slate w-8 h-8 flex items-center justify-center text-sm" title="ルール説明">?</button>
+        <button id="btn-sound" class="btn-game btn-slate w-8 h-8 flex items-center justify-center text-sm" title="サウンド切替">🔊</button>
+      </div>
+    </header>
+
+    <!-- ======================== VIEW 1: LOBBY ======================== -->
+    <section id="view-lobby" class="w-full max-w-md space-y-3 my-auto py-2">
+      <!-- Online Matchmaking Card -->
+      <div class="rounded-2xl bg-slate-900/85 border border-cyan-500/40 p-4 shadow-2xl backdrop-blur-md space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 text-[10px] font-black tracking-wider">ONLINE PVP</span>
+            <h2 class="text-lg font-black text-white mt-1">オンライン対戦（1対1）</h2>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-1 rounded-lg">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Firebase接続済
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          4文字の「あいことば」でリアルタイム対戦！先攻（シアン）が部屋を作り、後攻（マゼンタ）が参加します。
+        </p>
+
+        <button id="btn-create-room" class="btn-game btn-cyan w-full py-3 text-sm flex items-center justify-center gap-2">
+          <span>⚡ 部屋を作る（先攻 P1）</span>
+        </button>
+
+        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+          <div class="flex-1 h-px bg-slate-700/70"></div>
+          <span>または</span>
+          <div class="flex-1 h-px bg-slate-700/70"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            id="input-room-id"
+            type="text"
+            maxlength="6"
+            placeholder="あいことば (例: A7K2)"
+            class="flex-1 min-w-0 rounded-xl bg-slate-950/80 border border-slate-600 focus:border-pink-400 focus:outline-none px-3 py-2.5 text-sm font-num font-bold tracking-widest uppercase text-white placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-sans"
+          />
+          <button id="btn-join-room" class="btn-game btn-pink px-4 py-2.5 text-xs whitespace-nowrap">
+            参加（後攻 P2）
+          </button>
+        </div>
+      </div>
+
+      <!-- Offline CPU Practice Card -->
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-4 shadow-xl backdrop-blur-md space-y-2.5">
+        <div>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black tracking-wider">OFFLINE PRACTICE</span>
+          <h2 class="text-base font-black text-white mt-1">CPUと練習対戦する</h2>
+        </div>
+        <p class="text-xs text-slate-400">
+          オフラインで即座にAIと対戦できます。連結コンボやスキル効果の練習にどうぞ！
+        </p>
+        <button id="btn-start-cpu" class="btn-game btn-gold w-full py-2.5 text-sm">
+          🤖 CPUと練習対戦する
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================== VIEW 2: WAITING ROOM ======================== -->
+    <section id="view-waiting" class="hidden w-full max-w-md my-auto py-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-cyan-400/50 p-5 shadow-2xl text-center space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-bold">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+          対戦相手の参加を待っています…
+        </div>
+
+        <div>
+          <p class="text-xs text-slate-400 font-semibold">この「あいことば」を相手に伝えてください</p>
+          <div id="waiting-room-code" class="font-num text-5xl font-black tracking-[0.22em] text-amber-300 my-2 drop-shadow">
+            ----
+          </div>
+        </div>
+
+        <div class="flex gap-2 justify-center">
+          <button id="btn-copy-code" class="btn-game btn-cyan px-5 py-2.5 text-xs">
+            📋 あいことばをコピー
+          </button>
+          <button id="btn-cancel-wait" class="btn-game btn-slate px-4 py-2.5 text-xs">
+            キャンセル
+          </button>
+        </div>
+
+        <p class="text-[11px] text-slate-400">
+          ※別タブまたはスマホでこのページを開いて同じあいことばを入力すると対戦が始まります。
+        </p>
+      </div>
+    </section>
+
+    <!-- ======================== VIEW 3: GAMEPLAY ======================== -->
+    <section id="view-game" class="hidden w-full flex flex-col items-center">
+      <!-- Scoreboard HUD -->
+      <div class="w-full max-w-[460px] grid grid-cols-3 items-center gap-1.5 mb-1.5 bg-slate-900/85 border border-slate-700/60 rounded-2xl p-2 shadow-lg backdrop-blur-md">
+        <!-- P1 (Cyan) -->
+        <div id="hud-p1" class="rounded-xl px-2.5 py-1.5 bg-cyan-950/60 border-2 border-cyan-400 transition-all">
+          <div class="flex items-center justify-between text-[10px] font-bold text-cyan-300">
+            <span id="hud-p1-name">先攻 P1</span>
+            <span id="hud-p1-deck" class="font-num">山札 7</span>
+          </div>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="hud-p1-score" class="font-num text-2xl sm:text-3xl font-bold leading-none text-white">0</span>
+            <span class="text-[10px] text-cyan-300 font-bold">Pt</span>
+          </div>
+        </div>
+
+        <!-- Center Turn / Remaining -->
+        <div class="flex flex-col items-center justify-center text-center px-1">
+          <div id="turn-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 whitespace-nowrap">
+            あなたの番
+          </div>
+          <div class="mt-1 text-[10px] text-slate-400 font-semibold">残りキャンサー</div>
+          <div class="font-num text-base font-bold text-amber-300 leading-tight">
+            <span id="remaining-pts">0</span> <span class="text-[10px]">Pt</span>
+          </div>
+        </div>
+
+        <!-- P2 (Magenta) -->
+        <div id="hud-p2" class="rounded-xl px-2.5 py-1.5 bg-pink-950/50 border-2 border-transparent transition-all text-right">
+          <div class="flex items-center justify-between text-[10px] font-bold text-pink-300">
+            <span id="hud-p2-deck" class="font-num">山札 7</span>
+            <span id="hud-p2-name">後攻 P2</span>
+          </div>
+          <div class="flex items-baseline justify-end gap-1 mt-0.5">
+            <span id="hud-p2-score" class="font-num text-2xl sm:text-3xl font-bold leading-none text-white">0</span>
+            <span class="text-[10px] text-pink-300 font-bold">Pt</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Ticker -->
+      <div class="w-full max-w-[460px] min-h-[28px] mb-2 px-3 py-1 rounded-xl bg-slate-900/75 border border-slate-700/50 text-center text-[11px] sm:text-xs font-semibold text-slate-200 flex items-center justify-center shadow">
+        <span id="status-text">対戦開始！</span>
+      </div>
+
+      <!-- 5x5 Board -->
+      <div id="board-frame" class="board-frame">
+        <svg id="link-svg" class="link-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <marker id="arrow-p1" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#67e8f9" />
+            </marker>
+            <marker id="arrow-p2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f9a8d4" />
+            </marker>
+            <marker id="arrow-gold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#fde047" />
+            </marker>
+          </defs>
+          <g id="links-static"></g>
+          <g id="links-preview"></g>
+        </svg>
+
+        <div id="board-grid" class="board-grid"></div>
+        <div id="popup-layer" class="absolute inset-0 pointer-events-none z-35"></div>
+      </div>
+
+      <!-- Selected Piece Info & Mobile Confirm Bar -->
+      <div class="w-full max-w-[460px] mt-2.5 px-2.5 py-1.5 rounded-xl bg-slate-900/85 border border-slate-700/60 flex items-center justify-between gap-2 min-h-[42px] shadow">
+        <div id="selected-info-text" class="text-[11px] sm:text-xs text-slate-300 leading-snug truncate">
+          手札の駒を選んで配置しよう
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-confirm-place" class="hidden btn-game btn-cyan px-3 py-1.5 text-[11px] whitespace-nowrap">
+            ここに置く
+          </button>
+          <button id="btn-rematch-bar" class="hidden btn-game btn-gold px-3 py-1.5 text-[11px] whitespace-nowrap">
+            再戦する
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Hand (Max 5 Cards) -->
+      <div class="w-full max-w-[460px] mt-2">
+        <div id="hand-container" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="w-full max-w-[460px] mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-slate-400">
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-cyan-500 border border-cyan-200"></span>先攻 P1</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-pink-500 border border-pink-200"></span>後攻 P2</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-violet-700 border border-violet-300"></span>固定キャンサー</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-orange-600 border border-orange-300"></span>移動キャンサー</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================== TOAST MESSAGE ======================== -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-800/95 border border-cyan-400/60 text-xs font-bold text-white shadow-2xl"></div>
+
+  <!-- ======================== MODAL: HELP ======================== -->
+  <div id="modal-help" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+        <h2 class="text-base font-black text-white">DUELO ONLINE ルール</h2>
+        <button data-close="modal-help" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold">×</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto text-xs text-slate-200 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
+          <div class="font-black text-cyan-300 mb-1">1. 矢印（8方向）でつなげて合算</div>
+          <p>各駒の辺や角にある<strong>矢印</strong>が隣の自分の駒に向いていると、パワーが次々と流れ込んで合算されます（斜め連結も対応）。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
+          <div class="font-black text-amber-300 mb-1">2. キャンサーを倒してPt獲得</div>
+          <p>キャンサーのマスに<strong>「自分の駒＋流れ込む連結パワー ≧ 数値」</strong>で配置すると撃破＆数値分のPtを獲得！<br>
+          オレンジ色の<strong>移動キャンサー</strong>はターン終了時に矢印方向へ1マス移動しますが、進路に駒を置けば足止めできます。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
+          <div class="font-black text-pink-300 mb-1">3. 特殊スキル駒</div>
+          <ul class="list-disc pl-4 space-y-1 mt-1">
+            <li><strong>ユキ（弱体化）</strong>：配置時に周囲3×3のキャンサー数値 -2</li>
+            <li><strong>一千子（強化）</strong>：配置時に周囲3×3の味方駒パワー +1</li>
+            <li><strong>七海（足止め）</strong>：配置時に周囲3×3の移動キャンサーを2T停止</li>
+          </ul>
+        </div>
+        <p class="text-[11px] text-slate-400">※PC：ホバーでプレビュー、クリックで配置。<br>※スマホ：1回タップでプレビュー、同じマスをもう1回タップ（または「ここに置く」）で配置。</p>
+      </div>
+      <div class="p-3 border-t border-slate-700 bg-slate-950/60 flex justify-end">
+        <button data-close="modal-help" class="btn-game btn-cyan px-5 py-2 text-xs">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL: RESULT ======================== -->
+  <div id="modal-result" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/82 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-600 shadow-2xl overflow-hidden text-center">
+      <div id="result-banner" class="py-5 px-4 bg-gradient-to-br from-cyan-500 to-blue-700 border-b border-white/15">
+        <div id="result-sub" class="text-xs font-bold tracking-widest text-white/90">MATCH RESULT</div>
+        <h2 id="result-title" class="font-num text-5xl font-black text-white mt-0.5 drop-shadow">VICTORY!</h2>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="result-reason" class="text-xs text-slate-300 font-semibold"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl p-2.5 bg-cyan-950/60 border border-cyan-500/40">
+            <div class="text-[10px] font-bold text-cyan-300">先攻 P1</div>
+            <div id="result-p1-score" class="font-num text-3xl font-black text-white">0 Pt</div>
+          </div>
+          <div class="rounded-xl p-2.5 bg-pink-950/60 border border-pink-500/40">
+            <div class="text-[10px] font-bold text-pink-300">後攻 P2</div>
+            <div id="result-p2-score" class="font-num text-3xl font-black text-white">0 Pt</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-result-rematch" class="btn-game btn-gold py-2.5 text-xs">もう一回（再戦）</button>
+          <button id="btn-result-lobby" class="btn-game btn-slate py-2.5 text-xs">ロビーに戻る</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN APPLICATION SCRIPT (Firebase v10 ES Modules + Safe JSON Storage)
+  ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, update, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    /* -------------------------------------------------------------------
+       1. FIREBASE INITIALIZATION
+    ------------------------------------------------------------------- */
+    const firebaseConfig = {
+      apiKey: "AIzaSyAZyvYhHjQZkm1FZQKye7N0wOwnYZ7Bbkw",
+      authDomain: "duelo-online.firebaseapp.com",
+      databaseURL: "https://duelo-online-default-rtdb.firebaseio.com",
+      projectId: "duelo-online",
+      storageBucket: "duelo-online.firebasestorage.app",
+      messagingSenderId: "952587292074",
+      appId: "1:952587292074:web:c8f9abcf5e83d6be942fd3"
+    };
+
+    let db = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+    } catch (err) {
+      console.error("Firebase init error:", err);
+    }
+
+    /* -------------------------------------------------------------------
+       2. CONSTANTS & SQUAD CARD ROSTER
+    ------------------------------------------------------------------- */
+    const GRID = 5;
+    const HAND_SIZE = 5;
+
+    const DIR_VEC = {
+      N:  { dr: -1, dc:  0 },
+      NE: { dr: -1, dc:  1 },
+      E:  { dr:  0, dc:  1 },
+      SE: { dr:  1, dc:  1 },
+      S:  { dr:  1, dc:  0 },
+      SW: { dr:  1, dc: -1 },
+      W:  { dr:  0, dc: -1 },
+      NW: { dr: -1, dc: -1 }
+    };
+    const OPP_DIR = {
+      N: 'S', NE: 'SW', E: 'W', SE: 'NW',
+      S: 'N', SW: 'NE', W: 'E', NW: 'SE'
+    };
+    const DIR_LIST = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+    const CARDS = [
+      { id: 'ruka',    name: '月歌',    squad: '31A', power: 2, dirs: ['N','E','S','W'],                        skill: null,     skillLabel: '',       desc: '上下左右につなぐ万能中継役' },
+      { id: 'tama',    name: 'タマ',    squad: '31A', power: 0, dirs: ['N','NE','E','SE','S','SW','W','NW'],    skill: null,     skillLabel: '',       desc: '全8方向につなぐ最強ブリッジ！' },
+      { id: 'yuki',    name: 'ユキ',    squad: '31A', power: 2, dirs: ['N','E','S','W'],                        skill: 'weaken', skillLabel: '弱体化', desc: 'スキル：周囲3×3のキャンサー数値 -2' },
+      { id: 'ichiko',  name: '一千子',  squad: '31E', power: 2, dirs: ['N','E','S','W'],                        skill: 'buff',   skillLabel: '強化',   desc: 'スキル：周囲3×3の味方駒パワー +1' },
+      { id: 'nanami',  name: '七海',    squad: '司令部', power: 3, dirs: ['W','E'],                             skill: 'stun',   skillLabel: '足止め', desc: 'スキル：周囲3×3の移動キャンサー2T停止' },
+      { id: 'karen',   name: '可憐',    squad: '31A', power: 3, dirs: ['NE','SE','SW','NW'],                    skill: null,     skillLabel: '',       desc: '斜め4方向につなげる奇襲役' },
+      { id: 'megumi',  name: 'めぐみ',  squad: '31A', power: 3, dirs: ['N','S'],                                skill: null,     skillLabel: '',       desc: '上下連結アタッカー' },
+      { id: 'tsukasa', name: 'つかさ',  squad: '31A', power: 4, dirs: ['N','E','S'],                            skill: null,     skillLabel: '',       desc: '3方向＋パワー4の主力' },
+      { id: 'misato',  name: '三郷',    squad: '31D', power: 4, dirs: ['N','W','S'],                            skill: null,     skillLabel: '',       desc: '左・上下3方向＋パワー4' },
+      { id: 'carol',   name: 'キャロル',squad: '31X', power: 5, dirs: ['E'],                                    skill: null,     skillLabel: '',       desc: 'パワー5の高火力フィニッシャー' },
+      { id: 'chie',    name: '千恵',    squad: '30G', power: 5, dirs: ['NW','SE'],                              skill: null,     skillLabel: '',       desc: '斜め連結＋パワー5のエース' },
+      { id: 'byakko',  name: 'ビャッコ',squad: '31B', power: 6, dirs: [],                                       skill: null,     skillLabel: '',       desc: '連結なし・単体最大パワー6！' }
+    ];
+    const CARD_MAP = Object.fromEntries(CARDS.map(c => [c.id, c]));
+    const DEFAULT_DECK_IDS = CARDS.map(c => c.id);
+
+    /* -------------------------------------------------------------------
+       3. SOUND ENGINE (Tone.js)
+    ------------------------------------------------------------------- */
+    class SoundFX {
+      constructor() { this.enabled = true; this.ready = false; this.synth = null; this.poly = null; }
+      async init() {
+        if (!this.enabled) return false;
+        try {
+          if (typeof Tone !== 'undefined') {
+            if (Tone.context.state !== 'running') await Tone.start();
+            if (!this.ready) {
+              this.synth = new Tone.Synth({ oscillator: { type: 'triangle' } }).toDestination();
+              this.synth.volume.value = -11;
+              this.poly = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'sine' } }).toDestination();
+              this.poly.volume.value = -12;
+              this.ready = true;
+            }
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+      async select() { if (await this.init()) try { this.synth.triggerAttackRelease('E5', '32n'); } catch (_) {} }
+      async place(links) {
+        if (!(await this.init())) return;
+        try {
+          const notes = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5'];
+          this.synth.triggerAttackRelease(notes[Math.min(links, 5)], '16n');
+        } catch (_) {}
+      }
+      async kill() {
+        if (!(await this.init())) return;
+        try {
+          const now = Tone.now();
+          this.poly.triggerAttackRelease(['A4', 'C5', 'E5'], '8n', now);
+          this.poly.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now + 0.09);
+        } catch (_) {}
+      }
+      async skill() {
+        if (!(await this.init())) return;
+        try {
+          const now = Tone.now();
+          ['D5', 'F#5', 'A5'].forEach((n, i) => this.synth.triggerAttackRelease(n, '32n', now + i * 0.05));
+        } catch (_) {}
+      }
+      async victory() {
+        if (!(await this.init())) return;
+        try {
+          const now = Tone.now();
+          this.poly.triggerAttackRelease(['C4', 'E4', 'G4'], '8n', now);
+          this.poly.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.2);
+        } catch (_) {}
+      }
+    }
+    const sfx = new SoundFX();
+
+    /* -------------------------------------------------------------------
+       4. APP STATE & STATIC CELL REFERENCES
+    ------------------------------------------------------------------- */
+    let roomUnsubscribeRef = null;
+    let cpuTimer = null;
+    const cellNodes = []; // 5x5 matrix of persistent DOM nodes { cell, content, pill }
+
+    const appState = {
+      mode: 'lobby',        // 'lobby' | 'online' | 'cpu'
+      roomId: null,
+      myRole: 'p1',         // 'p1' | 'p2'
+      selectedHandIdx: 0,
+      previewCell: null,
+      lastPointerType: 'mouse',
+      resultShown: false,
+      game: null
+    };
+
+    /* -------------------------------------------------------------------
+       5. PURE GAME LOGIC
+    ------------------------------------------------------------------- */
+    function inBounds(r, c) { return r >= 0 && r < GRID && c >= 0 && c < GRID; }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateRoomId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let id = '';
+      for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
+      return id;
+    }
+
+    function createInitialGameState() {
+      const board = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+
+      // Balanced 5x5 Cancer layout (HP 3..12)
+      const cancers = [
+        { r: 0, c: 2, type: 'mover',  hp: 8,  dr: 1,  dc: 0, name: 'ノッカー' },
+        { r: 1, c: 1, type: 'normal', hp: 3,  dr: 0,  dc: 0, name: 'ホッパー' },
+        { r: 1, c: 3, type: 'normal', hp: 6,  dr: 0,  dc: 0, name: 'クレスト' },
+        { r: 2, c: 2, type: 'normal', hp: 12, dr: 0,  dc: 0, name: 'フィーラー' },
+        { r: 3, c: 1, type: 'normal', hp: 5,  dr: 0,  dc: 0, name: 'パペット' },
+        { r: 3, c: 3, type: 'normal', hp: 9,  dr: 0,  dc: 0, name: 'レイダー' },
+        { r: 4, c: 2, type: 'mover',  hp: 8,  dr: -1, dc: 0, name: 'ノッカー' }
+      ];
+
+      for (const c of cancers) {
+        board[c.r][c.c] = {
+          kind: 'cancer',
+          cancerType: c.type,
+          hp: c.hp,
+          points: c.hp,
+          dr: c.dr,
+          dc: c.dc,
+          stunned: 0,
+          name: c.name
+        };
+      }
+
+      const p1Deck = shuffle(DEFAULT_DECK_IDS);
+      const p2Deck = shuffle(DEFAULT_DECK_IDS);
+      const p1Hand = p1Deck.splice(0, HAND_SIZE);
+      const p2Hand = p2Deck.splice(0, HAND_SIZE);
+
+      return {
+        board,
+        turn: 'p1',
+        p1Score: 0,
+        p2Score: 0,
+        hands: { p1: p1Hand, p2: p2Hand },
+        decks: { p1: p1Deck, p2: p2Deck },
+        gameOver: false,
+        winner: null,
+        endReason: '',
+        lastLog: '対戦スタート！先攻（P1）のターンです',
+        lastMove: null,
+        moveSeq: 0
+      };
+    }
+
+    /**
+     * Serialize/Deserialize game state cleanly using JSON strings
+     * so Firebase Realtime Database NEVER strips null entries from 2D arrays!
+     */
+    function serializeForFirebase(game, extra = {}) {
+      return {
+        ...extra,
+        boardJson: JSON.stringify(game.board),
+        handsJson: JSON.stringify(game.hands),
+        decksJson: JSON.stringify(game.decks),
+        metaJson: JSON.stringify({
+          turn: game.turn,
+          p1Score: game.p1Score,
+          p2Score: game.p2Score,
+          gameOver: game.gameOver,
+          winner: game.winner,
+          endReason: game.endReason,
+          lastLog: game.lastLog,
+          lastMove: game.lastMove,
+          moveSeq: game.moveSeq
+        })
+      };
+    }
+
+    function deserializeFromFirebase(data) {
+      if (!data || !data.boardJson || !data.handsJson || !data.decksJson || !data.metaJson) return null;
+      const meta = JSON.parse(data.metaJson);
+      return {
+        board: JSON.parse(data.boardJson),
+        hands: JSON.parse(data.handsJson),
+        decks: JSON.parse(data.decksJson),
+        ...meta
+      };
+    }
+
+    function effectivePower(piece) {
+      return piece.power + (piece.buff || 0);
+    }
+
+    function computeFlowToCell(board, targetR, targetC, owner, placedDef = null) {
+      const key = (r, c) => `${r},${c}`;
+      const visited = new Set([key(targetR, targetC)]);
+      const queue = [[targetR, targetC]];
+      const edges = [];
+
+      const willBuff = placedDef && placedDef.skill === 'buff';
+      let totalPower = placedDef ? placedDef.power : 0;
+      if (!placedDef && board[targetR][targetC]?.kind === 'piece') {
+        totalPower = effectivePower(board[targetR][targetC]);
+      }
+
+      while (queue.length > 0) {
+        const [r, c] = queue.shift();
+        for (const d of DIR_LIST) {
+          const nr = r + DIR_VEC[d].dr;
+          const nc = c + DIR_VEC[d].dc;
+          if (!inBounds(nr, nc)) continue;
+          const nk = key(nr, nc);
+          if (visited.has(nk)) continue;
+
+          const nCell = board[nr][nc];
+          if (!nCell || nCell.kind !== 'piece' || nCell.owner !== owner) continue;
+
+          if (nCell.dirs.includes(OPP_DIR[d])) {
+            visited.add(nk);
+            let addPow = effectivePower(nCell);
+            if (willBuff && Math.abs(nr - targetR) <= 1 && Math.abs(nc - targetC) <= 1) {
+              addPow += 1;
+            }
+            totalPower += addPow;
+            edges.push({ fr: nr, fc: nc, tr: r, tc: c });
+            queue.push([nr, nc]);
+          }
+        }
+      }
+      return { totalPower, visited, edges };
+    }
+
+    function evaluatePlacement(board, r, c, owner, cardDef) {
+      if (!inBounds(r, c) || !cardDef) return { legal: false, reason: '' };
+      const cell = board[r][c];
+      if (cell && cell.kind === 'piece') return { legal: false, reason: '配置済み' };
+
+      const flow = computeFlowToCell(board, r, c, owner, cardDef);
+      if (!cell) {
+        return { legal: true, isCancer: false, willKill: false, ...flow };
+      }
+
+      const effHp = cardDef.skill === 'weaken' ? Math.max(1, cell.hp - 2) : cell.hp;
+      const willKill = flow.totalPower >= effHp;
+      return {
+        legal: willKill,
+        isCancer: true,
+        willKill,
+        effectiveHp: effHp,
+        points: cell.points,
+        reason: willKill ? '' : `パワー不足 (${flow.totalPower}/${effHp})`,
+        ...flow
+      };
+    }
+
+    function remainingCancerPoints(board) {
+      let sum = 0;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          if (board[r][c]?.kind === 'cancer') sum += board[r][c].points;
+        }
+      }
+      return sum;
+    }
+
+    function hasAnyLegalMove(game, role) {
+      const hand = game.hands[role] || [];
+      for (const id of hand) {
+        const def = CARD_MAP[id];
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (evaluatePlacement(game.board, r, c, role, def).legal) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function moveCancers(board) {
+      const movers = [];
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const cell = board[r][c];
+          if (cell?.kind === 'cancer' && cell.cancerType === 'mover') {
+            movers.push({ r, c, cell });
+          }
+        }
+      }
+      for (const m of movers) {
+        const cancer = m.cell;
+        if (cancer.stunned > 0) {
+          cancer.stunned--;
+          continue;
+        }
+        let nr = m.r + cancer.dr;
+        let nc = m.c + cancer.dc;
+        if (!inBounds(nr, nc)) {
+          cancer.dr = -cancer.dr;
+          cancer.dc = -cancer.dc;
+          nr = m.r + cancer.dr;
+          nc = m.c + cancer.dc;
+        }
+        if (inBounds(nr, nc) && board[nr][nc] === null) {
+          board[nr][nc] = cancer;
+          board[m.r][m.c] = null;
+        }
+      }
+    }
+
+    function applyMoveToGame(prevGame, role, handIdx, r, c) {
+      const g = JSON.parse(JSON.stringify(prevGame));
+      const hand = g.hands[role];
+      const deck = g.decks[role];
+      const cardId = hand[handIdx];
+      const def = CARD_MAP[cardId];
+      if (!def) return null;
+
+      const ev = evaluatePlacement(g.board, r, c, role, def);
+      if (!ev.legal) return null;
+
+      const killed = g.board[r][c]?.kind === 'cancer' ? g.board[r][c] : null;
+
+      // Consume card and draw replacement
+      hand.splice(handIdx, 1);
+      if (deck.length > 0 && hand.length < HAND_SIZE) {
+        hand.push(deck.shift());
+      }
+
+      // Place piece
+      g.board[r][c] = {
+        kind: 'piece',
+        owner: role,
+        cardId: def.id,
+        name: def.name,
+        power: def.power,
+        dirs: [...def.dirs],
+        skill: def.skill,
+        buff: 0
+      };
+
+      const roleLabel = role === 'p1' ? '先攻(P1)' : '後攻(P2)';
+      let logText = `${roleLabel}が「${def.name}」を配置`;
+
+      if (killed) {
+        if (role === 'p1') g.p1Score += killed.points;
+        else g.p2Score += killed.points;
+        logText = `${roleLabel}の${def.name}が${killed.name}を撃破！ (+${killed.points}Pt)`;
+      }
+
+      // Placement skills
+      let skillTriggered = false;
+      if (def.skill === 'weaken') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && g.board[nr][nc]?.kind === 'cancer') {
+              g.board[nr][nc].hp = Math.max(1, g.board[nr][nc].hp - 2);
+              skillTriggered = true;
+            }
+          }
+        }
+        if (skillTriggered) logText += ' 【弱体化 -2】';
+      } else if (def.skill === 'buff') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && g.board[nr][nc]?.kind === 'piece' && g.board[nr][nc].owner === role) {
+              g.board[nr][nc].buff = (g.board[nr][nc].buff || 0) + 1;
+              skillTriggered = true;
+            }
+          }
+        }
+        if (skillTriggered) logText += ' 【強化 +1】';
+      } else if (def.skill === 'stun') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && g.board[nr][nc]?.kind === 'cancer' && g.board[nr][nc].cancerType === 'mover') {
+              g.board[nr][nc].stunned = 2;
+              skillTriggered = true;
+            }
+          }
+        }
+        if (skillTriggered) logText += ' 【足止め】';
+      }
+
+      if (role === 'p2') {
+        moveCancers(g.board);
+      }
+
+      const remPts = remainingCancerPoints(g.board);
+      const nextTurn = role === 'p1' ? 'p2' : 'p1';
+      const nextCanMove = hasAnyLegalMove(g, nextTurn);
+      const currCanMove = hasAnyLegalMove(g, role);
+
+      let endReason = '';
+      if (remPts === 0) {
+        endReason = 'すべてのキャンサーが撃破されました！';
+      } else if (g.p1Score > g.p2Score + remPts) {
+        endReason = '先攻(P1)の逆転不可能なポイント差で決着！';
+      } else if (g.p2Score > g.p1Score + remPts) {
+        endReason = '後攻(P2)の逆転不可能なポイント差で決着！';
+      } else if (!nextCanMove && !currCanMove) {
+        endReason = '両者の配置できる手がなくなりました！';
+      }
+
+      if (endReason) {
+        g.gameOver = true;
+        g.endReason = endReason;
+        g.winner = g.p1Score > g.p2Score ? 'p1' : g.p2Score > g.p1Score ? 'p2' : 'draw';
+      } else {
+        g.turn = nextCanMove ? nextTurn : role;
+      }
+
+      g.lastLog = logText;
+      g.lastMove = { r, c, killedPts: killed ? killed.points : 0, skill: skillTriggered, links: Math.max(0, ev.visited.size - 1) };
+      g.moveSeq = (g.moveSeq || 0) + 1;
+      return g;
+    }
+
+    /* -------------------------------------------------------------------
+       6. FIREBASE ONLINE SYNC
+    ------------------------------------------------------------------- */
+    function detachRoomListener() {
+      if (roomUnsubscribeRef) {
+        off(roomUnsubscribeRef);
+        roomUnsubscribeRef = null;
+      }
+    }
+
+    async function createOnlineRoom() {
+      if (!db) { showToast('Firebaseの初期化に失敗しました'); return; }
+      try {
+        const roomId = generateRoomId();
+        const initialGame = createInitialGameState();
+        const roomRef = ref(db, `rooms/${roomId}`);
+        await set(roomRef, serializeForFirebase(initialGame, {
+          status: 'waiting',
+          createdAt: Date.now()
+        }));
+
+        appState.mode = 'online';
+        appState.roomId = roomId;
+        appState.myRole = 'p1';
+        appState.resultShown = false;
+        appState.selectedHandIdx = 0;
+        appState.previewCell = null;
+
+        document.getElementById('waiting-room-code').textContent = roomId;
+        showView('waiting');
+        listenToRoom(roomId);
+      } catch (err) {
+        console.error(err);
+        showToast('部屋の作成に失敗しました。DBルールを確認してください。');
+      }
+    }
+
+    async function joinOnlineRoom() {
+      if (!db) { showToast('Firebaseの初期化に失敗しました'); return; }
+      const raw = document.getElementById('input-room-id').value.trim().toUpperCase();
+      if (!raw) { showToast('あいことばを入力してください'); return; }
+      try {
+        const roomRef = ref(db, `rooms/${raw}`);
+        const snap = await get(roomRef);
+        if (!snap.exists()) { showToast('そのあいことばの部屋が見つかりません'); return; }
+        const data = snap.val();
+        if (data.status !== 'waiting') { showToast('この部屋はすでに対戦中か終了しています'); return; }
+
+        await update(roomRef, { status: 'playing', joinedAt: Date.now() });
+
+        appState.mode = 'online';
+        appState.roomId = raw;
+        appState.myRole = 'p2';
+        appState.resultShown = false;
+        appState.selectedHandIdx = 0;
+        appState.previewCell = null;
+
+        listenToRoom(raw);
+      } catch (err) {
+        console.error(err);
+        showToast('部屋への参加に失敗しました');
+      }
+    }
+
+    function listenToRoom(roomId) {
+      detachRoomListener();
+      const roomRef = ref(db, `rooms/${roomId}`);
+      roomUnsubscribeRef = roomRef;
+
+      onValue(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.val();
+        if (data.status === 'playing') {
+          const nextGame = deserializeFromFirebase(data);
+          if (!nextGame) return;
+
+          const prevSeq = appState.game ? appState.game.moveSeq : -1;
+          if (nextGame.moveSeq === 0 && prevSeq > 0) {
+            appState.resultShown = false;
+            document.getElementById('modal-result').classList.add('hidden');
+            showToast('再戦が開始されました！');
+          }
+
+          appState.game = nextGame;
+          showView('game');
+          renderAll();
+
+          if (nextGame.moveSeq > prevSeq && nextGame.lastMove) {
+            playMoveFeedback(nextGame.lastMove);
+          }
+
+          if (nextGame.gameOver && !appState.resultShown) {
+            appState.resultShown = true;
+            setTimeout(() => showResultModal(nextGame), 600);
+          }
+        }
+      });
+    }
+
+    async function pushOnlineGameState(nextGame) {
+      if (!db || !appState.roomId) return;
+      try {
+        await update(ref(db, `rooms/${appState.roomId}`), serializeForFirebase(nextGame, {
+          updatedAt: Date.now()
+        }));
+      } catch (err) {
+        console.error(err);
+        showToast('通信エラーが発生しました');
+      }
+    }
+
+    async function triggerRematch() {
+      document.getElementById('modal-result').classList.add('hidden');
+      appState.resultShown = false;
+      appState.selectedHandIdx = 0;
+      appState.previewCell = null;
+
+      const fresh = createInitialGameState();
+      if (appState.mode === 'online') {
+        await pushOnlineGameState(fresh);
+      } else {
+        appState.game = fresh;
+        renderAll();
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       7. OFFLINE CPU PRACTICE MODE
+    ------------------------------------------------------------------- */
+    function startCpuMode() {
+      detachRoomListener();
+      if (cpuTimer) clearTimeout(cpuTimer);
+
+      appState.mode = 'cpu';
+      appState.roomId = null;
+      appState.myRole = 'p1';
+      appState.resultShown = false;
+      appState.selectedHandIdx = 0;
+      appState.previewCell = null;
+      appState.game = createInitialGameState();
+
+      showView('game');
+      renderAll();
+    }
+
+    function runCpuTurn() {
+      const g = appState.game;
+      if (!g || g.gameOver || g.turn !== 'p2') return;
+
+      const candidates = [];
+      const hand = g.hands.p2;
+      for (let hi = 0; hi < hand.length; hi++) {
+        const def = CARD_MAP[hand[hi]];
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            const ev = evaluatePlacement(g.board, r, c, 'p2', def);
+            if (!ev.legal) continue;
+            let score = Math.random() * 2;
+            if (ev.willKill) score += ev.points * 15;
+            else {
+              score += (ev.visited.size - 1) * 7;
+              score += (4 - (Math.abs(r - 2) + Math.abs(c - 2))) * 2;
+              for (const d of DIR_LIST) {
+                const nr = r + DIR_VEC[d].dr, nc = c + DIR_VEC[d].dc;
+                if (inBounds(nr, nc) && g.board[nr][nc]?.kind === 'cancer') {
+                  score += 5;
+                  if (def.dirs.includes(d)) score += 6;
+                }
+              }
+            }
+            candidates.push({ hi, r, c, score });
+          }
+        }
+      }
+
+      if (candidates.length === 0) return;
+      candidates.sort((a, b) => b.score - a.score);
+      const best = candidates[0];
+      const next = applyMoveToGame(g, 'p2', best.hi, best.r, best.c);
+      if (next) {
+        appState.game = next;
+        renderAll();
+        if (next.lastMove) playMoveFeedback(next.lastMove);
+        if (next.gameOver && !appState.resultShown) {
+          appState.resultShown = true;
+          setTimeout(() => showResultModal(next), 600);
+        }
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       8. INTERACTION
+    ------------------------------------------------------------------- */
+    function isMyTurn() {
+      const g = appState.game;
+      return !!(g && !g.gameOver && g.turn === appState.myRole);
+    }
+
+    function getMyHand() {
+      if (!appState.game) return [];
+      return appState.game.hands[appState.myRole] || [];
+    }
+
+    async function commitPlayerMove(r, c) {
+      if (!isMyTurn()) return;
+      const hand = getMyHand();
+      if (appState.selectedHandIdx === null || !hand[appState.selectedHandIdx]) return;
+
+      const next = applyMoveToGame(appState.game, appState.myRole, appState.selectedHandIdx, r, c);
+      if (!next) return;
+
+      appState.previewCell = null;
+      const nextHand = next.hands[appState.myRole];
+      appState.selectedHandIdx = nextHand.length > 0 ? Math.min(appState.selectedHandIdx, nextHand.length - 1) : null;
+
+      if (appState.mode === 'online') {
+        appState.game = next;
+        renderAll();
+        if (next.lastMove) playMoveFeedback(next.lastMove);
+        await pushOnlineGameState(next);
+      } else {
+        appState.game = next;
+        renderAll();
+        if (next.lastMove) playMoveFeedback(next.lastMove);
+        if (next.gameOver && !appState.resultShown) {
+          appState.resultShown = true;
+          setTimeout(() => showResultModal(next), 600);
+        } else if (next.turn === 'p2') {
+          cpuTimer = setTimeout(runCpuTurn, 650);
+        }
+      }
+    }
+
+    function handleCellClick(r, c) {
+      if (!isMyTurn()) return;
+      const hand = getMyHand();
+      if (appState.selectedHandIdx === null || !hand[appState.selectedHandIdx]) {
+        showToast('手札の駒を選んでください');
+        return;
+      }
+      const def = CARD_MAP[hand[appState.selectedHandIdx]];
+      const ev = evaluatePlacement(appState.game.board, r, c, appState.myRole, def);
+
+      // Mobile touch: 1st tap previews, 2nd tap places
+      if (appState.lastPointerType === 'touch') {
+        if (!appState.previewCell || appState.previewCell.r !== r || appState.previewCell.c !== c) {
+          appState.previewCell = { r, c };
+          sfx.select();
+          updatePreviewOverlay();
+          return;
+        }
+      }
+
+      if (!ev.legal) {
+        showPopup(r, c, ev.reason || '不可', '#fb7185', '12px');
+        return;
+      }
+      commitPlayerMove(r, c);
+    }
+
+    function playMoveFeedback(m) {
+      if (m.killedPts > 0) {
+        sfx.kill();
+        showPopup(m.r, m.c, `+${m.killedPts}Pt!`, '#fde047', '18px');
+        const frame = document.getElementById('board-frame');
+        frame.classList.remove('shake-anim');
+        void frame.offsetWidth;
+        frame.classList.add('shake-anim');
+      } else if (m.skill) {
+        sfx.skill();
+      } else {
+        sfx.place(m.links || 0);
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       9. PERSISTENT BOARD DOM + DECOUPLED PREVIEW RENDERING
+    ------------------------------------------------------------------- */
+    function initBoardGridOnce() {
+      const grid = document.getElementById('board-grid');
+      grid.innerHTML = '';
+
+      for (let r = 0; r < GRID; r++) {
+        cellNodes[r] = [];
+        for (let c = 0; c < GRID; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+
+          const content = document.createElement('div');
+          content.className = 'cell-content';
+
+          const pill = document.createElement('div');
+          pill.className = 'cell-pill';
+
+          cell.appendChild(content);
+          cell.appendChild(pill);
+
+          cell.addEventListener('pointerdown', (e) => {
+            appState.lastPointerType = e.pointerType || 'mouse';
+          });
+          cell.addEventListener('mouseenter', () => {
+            if (appState.lastPointerType === 'mouse' && isMyTurn()) {
+              appState.previewCell = { r, c };
+              updatePreviewOverlay();
+            }
+          });
+          cell.addEventListener('click', () => handleCellClick(r, c));
+
+          grid.appendChild(cell);
+          cellNodes[r][c] = { cell, content, pill };
+        }
+      }
+
+      grid.addEventListener('mouseleave', () => {
+        if (appState.lastPointerType === 'mouse' && appState.previewCell) {
+          appState.previewCell = null;
+          updatePreviewOverlay();
+        }
+      });
+    }
+
+    function showView(viewName) {
+      document.getElementById('view-lobby').classList.toggle('hidden', viewName !== 'lobby');
+      document.getElementById('view-waiting').classList.toggle('hidden', viewName !== 'waiting');
+      document.getElementById('view-game').classList.toggle('hidden', viewName !== 'game');
+      document.getElementById('btn-back-lobby').classList.toggle('hidden', viewName === 'lobby');
+
+      const label = document.getElementById('header-mode-label');
+      if (viewName === 'lobby') label.textContent = 'ロビー待機中';
+      else if (viewName === 'waiting') label.textContent = `ルーム ${appState.roomId} 待機中`;
+      else if (appState.mode === 'online') label.textContent = `オンライン | 部屋: ${appState.roomId} (${appState.myRole === 'p1' ? '先攻 P1' : '後攻 P2'})`;
+      else label.textContent = 'オフラインCPU練習モード';
+    }
+
+    function renderAll() {
+      if (!appState.game) return;
+      renderHud();
+      renderBoardContents();
+      renderStaticLinks();
+      renderHand();
+      updatePreviewOverlay();
+    }
+
+    function renderHud() {
+      const g = appState.game;
+      document.getElementById('hud-p1-score').textContent = g.p1Score;
+      document.getElementById('hud-p2-score').textContent = g.p2Score;
+      document.getElementById('hud-p1-deck').textContent = `山札 ${g.decks.p1.length}`;
+      document.getElementById('hud-p2-deck').textContent = `山札 ${g.decks.p2.length}`;
+      document.getElementById('remaining-pts').textContent = remainingCancerPoints(g.board);
+      document.getElementById('status-text').textContent = g.lastLog;
+
+      document.getElementById('hud-p1-name').textContent = appState.myRole === 'p1' ? 'あなた (P1)' : '相手 (P1)';
+      document.getElementById('hud-p2-name').textContent = appState.mode === 'cpu' ? 'CPU (P2)' : (appState.myRole === 'p2' ? 'あなた (P2)' : '相手 (P2)');
+
+      const p1Hud = document.getElementById('hud-p1');
+      const p2Hud = document.getElementById('hud-p2');
+      const badge = document.getElementById('turn-badge');
+
+      if (g.gameOver) {
+        p1Hud.classList.remove('border-cyan-400');
+        p2Hud.classList.remove('border-pink-400');
+        badge.textContent = '決着！';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/25 text-amber-300 border border-amber-400/50 whitespace-nowrap';
+      } else if (g.turn === 'p1') {
+        p1Hud.classList.add('border-cyan-400');
+        p1Hud.classList.remove('border-transparent');
+        p2Hud.classList.remove('border-pink-400');
+        p2Hud.classList.add('border-transparent');
+        badge.textContent = appState.myRole === 'p1' ? 'あなたの番' : '相手の番 (P1)';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 whitespace-nowrap';
+      } else {
+        p2Hud.classList.add('border-pink-400');
+        p2Hud.classList.remove('border-transparent');
+        p1Hud.classList.remove('border-cyan-400');
+        p1Hud.classList.add('border-transparent');
+        badge.textContent = appState.myRole === 'p2' ? 'あなたの番' : (appState.mode === 'cpu' ? 'CPU思考中…' : '相手の番 (P2)');
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-pink-500/20 text-pink-300 border border-pink-400/40 whitespace-nowrap';
+      }
+    }
+
+    function getMoveArrowGlyph(dr, dc) {
+      if (dr === -1) return '↑';
+      if (dr === 1) return '↓';
+      if (dc === -1) return '←';
+      if (dc === 1) return '→';
+      return '';
+    }
+
+    /**
+     * Updates only the pieces/cancers inside each persistent cell.
+     * Never called on mouse hover — only when game state actually changes!
+     */
+    function renderBoardContents() {
+      const g = appState.game;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const data = g.board[r][c];
+          const { cell, content } = cellNodes[r][c];
+          cell.classList.toggle('center-dot', r === 2 && c === 2 && !data);
+
+          if (!data) {
+            content.innerHTML = '';
+            continue;
+          }
+
+          if (data.kind === 'piece') {
+            const pow = effectivePower(data);
+            const flow = computeFlowToCell(g.board, r, c, data.owner, null);
+            const pinsHtml = data.dirs.map(d => `<span class="dir-pin dir-${d}"></span>`).join('');
+            content.innerHTML = `
+              <div class="piece-chip ${data.owner === 'p1' ? 'piece-p1' : 'piece-p2'}">
+                ${pinsHtml}
+                ${data.buff > 0 ? `<div class="absolute -top-1.5 -right-1 px-1 rounded-full bg-amber-400 text-slate-950 font-num text-[9px] font-black shadow">+${data.buff}</div>` : ''}
+                ${data.skill ? `<div class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-amber-300 text-slate-950 text-[7px] font-black flex items-center justify-center">★</div>` : ''}
+                <div class="font-num text-xl sm:text-2xl font-black text-white leading-none drop-shadow">${pow}</div>
+                <div class="text-[9px] sm:text-[10px] font-bold text-white/95 truncate max-w-[90%] mt-0.5 leading-none">${data.name}</div>
+                ${flow.totalPower > pow ? `<div class="font-num text-[8px] font-bold text-yellow-200 leading-none mt-0.5">計${flow.totalPower}</div>` : ''}
+              </div>
+            `;
+          } else if (data.kind === 'cancer') {
+            const isMover = data.cancerType === 'mover';
+            const arrow = isMover ? getMoveArrowGlyph(data.dr, data.dc) : '';
+            content.innerHTML = `
+              <div class="cancer-chip ${isMover ? 'cancer-mover' : 'cancer-normal'} ${data.stunned > 0 ? 'cancer-stunned' : ''}">
+                ${isMover ? `<div class="absolute top-0.5 right-0.5 px-1 rounded bg-black/60 text-[8px] font-black text-amber-200 leading-tight">${data.stunned > 0 ? `停${data.stunned}` : `${arrow}1`}</div>` : ''}
+                <svg viewBox="0 0 36 36" class="w-6 h-6 drop-shadow" fill="none">
+                  <path d="M6 12L12 15L18 6L24 15L30 12L27 25L18 31L9 25L6 12Z" fill="${isMover ? '#fdba74' : '#c4b5fd'}" fill-opacity="0.35" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+                  <circle cx="14" cy="20" r="2" fill="#f43f5e"/>
+                  <circle cx="22" cy="20" r="2" fill="#f43f5e"/>
+                </svg>
+                <div class="font-num text-lg sm:text-xl font-black text-white leading-none -mt-0.5 drop-shadow">${data.hp}</div>
+              </div>
+            `;
+          }
+        }
+      }
+    }
+
+    /**
+     * Lightweight hover/selection preview update (only toggles classes, pills, and preview SVG lines).
+     */
+    function updatePreviewOverlay() {
+      const g = appState.game;
+      if (!g) return;
+
+      const myHand = getMyHand();
+      const activeDef = (isMyTurn() && appState.selectedHandIdx !== null) ? CARD_MAP[myHand[appState.selectedHandIdx]] : null;
+      const activePrev = (activeDef && appState.previewCell)
+        ? evaluatePlacement(g.board, appState.previewCell.r, appState.previewCell.c, appState.myRole, activeDef)
+        : null;
+
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const { cell, pill } = cellNodes[r][c];
+          const data = g.board[r][c];
+
+          cell.classList.remove('preview-target', 'preview-kill', 'preview-blocked', 'kill-hint', 'linked-glow');
+          pill.style.display = 'none';
+
+          if (activePrev && activePrev.visited.has(`${r},${c}`) && data?.kind === 'piece' && data.owner === appState.myRole) {
+            cell.classList.add('linked-glow');
+          }
+
+          if (activeDef && (!data || data.kind === 'cancer')) {
+            const ev = evaluatePlacement(g.board, r, c, appState.myRole, activeDef);
+            if (appState.previewCell && appState.previewCell.r === r && appState.previewCell.c === c) {
+              if (ev.willKill) {
+                cell.classList.add('preview-kill');
+                pill.className = 'cell-pill px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow-lg border border-white';
+                pill.textContent = `撃破! ${ev.totalPower}/${ev.effectiveHp}`;
+                pill.style.display = 'block';
+              } else if (ev.isCancer) {
+                cell.classList.add('preview-blocked');
+                pill.className = 'cell-pill px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black shadow-lg';
+                pill.textContent = `不足 ${ev.totalPower}/${ev.effectiveHp}`;
+                pill.style.display = 'block';
+              } else {
+                cell.classList.add('preview-target');
+                pill.className = 'cell-pill px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-num text-[10px] font-black shadow-lg';
+                pill.textContent = `計 ${ev.totalPower}`;
+                pill.style.display = 'block';
+              }
+            } else if (ev.willKill) {
+              cell.classList.add('kill-hint');
+            }
+          }
+        }
+      }
+
+      renderPreviewLinks(activePrev);
+      renderSelectedBar(activeDef, activePrev);
+    }
+
+    function renderStaticLinks() {
+      const g = appState.game;
+      const staticGroup = document.getElementById('links-static');
+      staticGroup.innerHTML = '';
+      const center = (r, c) => ({ x: (c + 0.5) * 20, y: (r + 0.5) * 20 });
+
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const p = g.board[r][c];
+          if (!p || p.kind !== 'piece') continue;
+          for (const d of p.dirs) {
+            const nr = r + DIR_VEC[d].dr, nc = c + DIR_VEC[d].dc;
+            if (!inBounds(nr, nc)) continue;
+            const adj = g.board[nr][nc];
+            if (adj?.kind === 'piece' && adj.owner === p.owner) {
+              const f = center(r, c), t = center(nr, nc);
+              const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+              line.setAttribute('x1', f.x);
+              line.setAttribute('y1', f.y);
+              line.setAttribute('x2', f.x + (t.x - f.x) * 0.72);
+              line.setAttribute('y2', f.y + (t.y - f.y) * 0.72);
+              line.setAttribute('stroke', p.owner === 'p1' ? 'rgba(103,232,249,0.85)' : 'rgba(249,168,212,0.85)');
+              line.setAttribute('stroke-width', '1.8');
+              line.setAttribute('stroke-linecap', 'round');
+              line.setAttribute('marker-end', p.owner === 'p1' ? 'url(#arrow-p1)' : 'url(#arrow-p2)');
+              staticGroup.appendChild(line);
+            }
+          }
+        }
+      }
+    }
+
+    function renderPreviewLinks(activePrev) {
+      const previewGroup = document.getElementById('links-preview');
+      previewGroup.innerHTML = '';
+      if (!activePrev || !activePrev.edges) return;
+      const center = (r, c) => ({ x: (c + 0.5) * 20, y: (r + 0.5) * 20 });
+
+      for (const e of activePrev.edges) {
+        const f = center(e.fr, e.fc), t = center(e.tr, e.tc);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', f.x);
+        line.setAttribute('y1', f.y);
+        line.setAttribute('x2', t.x);
+        line.setAttribute('y2', t.y);
+        line.setAttribute('stroke', '#fde047');
+        line.setAttribute('stroke-width', '2.6');
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('class', 'energy-line-dash');
+        line.setAttribute('marker-end', 'url(#arrow-gold)');
+        previewGroup.appendChild(line);
+      }
+    }
+
+    function renderMiniDirGrid(dirs) {
+      const has = d => dirs.includes(d);
+      const dot = (d) => has(d)
+        ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_4px_#fde047]"></span>'
+        : '<span class="w-1 h-1 rounded-full bg-slate-700/70"></span>';
+      return `
+        <div class="grid grid-cols-3 grid-rows-3 place-items-center w-6 h-6 p-0.5 rounded bg-slate-950/75 border border-slate-600/60">
+          ${dot('NW')}${dot('N')}${dot('NE')}
+          ${dot('W')}<span class="w-1.5 h-1.5 rounded-sm bg-cyan-400"></span>${dot('E')}
+          ${dot('SW')}${dot('S')}${dot('SE')}
+        </div>
+      `;
+    }
+
+    function renderHand() {
+      const box = document.getElementById('hand-container');
+      box.innerHTML = '';
+      const hand = getMyHand();
+
+      for (let i = 0; i < HAND_SIZE; i++) {
+        const cardId = hand[i];
+        if (!cardId) {
+          const empty = document.createElement('div');
+          empty.className = 'h-[88px] rounded-xl border border-dashed border-slate-700/60 bg-slate-900/35 flex items-center justify-center text-[10px] text-slate-600 font-bold';
+          empty.textContent = '空';
+          box.appendChild(empty);
+          continue;
+        }
+
+        const def = CARD_MAP[cardId];
+        const isSel = appState.selectedHandIdx === i;
+        const selClass = isSel ? (appState.myRole === 'p1' ? 'selected-p1' : 'selected-p2') : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `hand-card p-1 sm:p-1.5 flex flex-col items-center justify-between h-[88px] w-full text-center ${selClass} ${def.skill ? 'skill-card' : ''}`;
+        btn.innerHTML = `
+          <div class="w-full flex items-center justify-between gap-0.5">
+            <span class="px-1 py-0.5 rounded bg-slate-700 text-[7px] font-black text-slate-200 leading-none">${def.squad}</span>
+            ${def.skill ? `<span class="px-1 py-0.5 rounded bg-amber-400 text-slate-950 text-[7px] font-black leading-none">${def.skillLabel}</span>` : ''}
+          </div>
+          <div class="flex items-center justify-center gap-1 w-full">
+            <span class="font-num text-xl sm:text-2xl font-black text-white leading-none">${def.power}</span>
+            ${renderMiniDirGrid(def.dirs)}
+          </div>
+          <div class="text-[9px] sm:text-[10px] font-bold text-slate-100 truncate w-full leading-tight">${def.name}</div>
+        `;
+
+        btn.addEventListener('click', () => {
+          if (!isMyTurn()) return;
+          appState.selectedHandIdx = i;
+          appState.previewCell = null;
+          sfx.select();
+          renderHand();
+          updatePreviewOverlay();
+        });
+        box.appendChild(btn);
+      }
+    }
+
+    function renderSelectedBar(activeDef, activePrev) {
+      const g = appState.game;
+      const info = document.getElementById('selected-info-text');
+      const btnConfirm = document.getElementById('btn-confirm-place');
+      const btnRematch = document.getElementById('btn-rematch-bar');
+
+      btnConfirm.classList.add('hidden');
+      btnRematch.classList.toggle('hidden', !g.gameOver);
+
+      if (g.gameOver) { info.textContent = g.endReason; return; }
+      if (!isMyTurn()) {
+        info.textContent = appState.mode === 'cpu' ? 'CPUが思考中です…' : '相手のターンです。しばらくお待ちください…';
+        return;
+      }
+      if (!activeDef) { info.textContent = '手札の駒を選んでください'; return; }
+
+      if (activePrev) {
+        if (activePrev.legal && appState.lastPointerType === 'touch') {
+          btnConfirm.classList.remove('hidden');
+        }
+        if (activePrev.willKill) {
+          info.innerHTML = `<span class="text-amber-300 font-black">撃破可能！</span> 合計 ${activePrev.totalPower} ≧ ${activePrev.effectiveHp} (+${activePrev.points}Pt)`;
+        } else if (activePrev.legal) {
+          info.innerHTML = `<span class="text-cyan-300 font-bold">${activeDef.name}</span> → 合計パワー <span class="text-amber-300 font-black">${activePrev.totalPower}</span>`;
+        } else {
+          info.innerHTML = `<span class="text-rose-300 font-bold">配置不可：</span>${activePrev.reason}`;
+        }
+      } else {
+        info.innerHTML = `<span class="text-cyan-300 font-black">${activeDef.name}</span>：${activeDef.desc}`;
+      }
+    }
+
+    function showResultModal(g) {
+      const banner = document.getElementById('result-banner');
+      const title = document.getElementById('result-title');
+      const sub = document.getElementById('result-sub');
+
+      const iWon = g.winner === appState.myRole;
+      if (g.winner === 'draw') {
+        banner.className = 'py-5 px-4 bg-gradient-to-br from-amber-500 to-slate-700 border-b border-white/15';
+        title.textContent = 'DRAW';
+        sub.textContent = '引き分け！';
+      } else if (iWon) {
+        banner.className = 'py-5 px-4 bg-gradient-to-br from-cyan-500 to-indigo-700 border-b border-white/15';
+        title.textContent = 'VICTORY!';
+        sub.textContent = 'あなたの勝利！';
+        sfx.victory();
+      } else {
+        banner.className = 'py-5 px-4 bg-gradient-to-br from-pink-600 to-slate-800 border-b border-white/15';
+        title.textContent = 'DEFEAT...';
+        sub.textContent = '相手の勝利';
+      }
+
+      document.getElementById('result-reason').textContent = g.endReason;
+      document.getElementById('result-p1-score').textContent = `${g.p1Score} Pt`;
+      document.getElementById('result-p2-score').textContent = `${g.p2Score} Pt`;
+      document.getElementById('modal-result').classList.remove('hidden');
+    }
+
+    function showPopup(r, c, text, color = '#fff', size = '14px') {
+      const layer = document.getElementById('popup-layer');
+      const el = document.createElement('div');
+      el.className = 'float-popup';
+      el.textContent = text;
+      el.style.left = `${(c + 0.5) * 20}%`;
+      el.style.top = `${(r + 0.35) * 20}%`;
+      el.style.color = color;
+      el.style.fontSize = size;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`「${text}」をコピーしました！`);
+      } catch (_) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function returnToLobby() {
+      detachRoomListener();
+      if (cpuTimer) clearTimeout(cpuTimer);
+      appState.mode = 'lobby';
+      appState.roomId = null;
+      appState.game = null;
+      document.getElementById('modal-result').classList.add('hidden');
+      showView('lobby');
+    }
+
+    /* -------------------------------------------------------------------
+       10. INITIALIZATION & EVENTS
+    ------------------------------------------------------------------- */
+    initBoardGridOnce();
+
+    document.getElementById('btn-create-room').addEventListener('click', () => { sfx.select(); createOnlineRoom(); });
+    document.getElementById('btn-join-room').addEventListener('click', () => { sfx.select(); joinOnlineRoom(); });
+    document.getElementById('btn-start-cpu').addEventListener('click', () => { sfx.select(); startCpuMode(); });
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      if (appState.roomId) copyTextFallback(appState.roomId);
+    });
+    document.getElementById('btn-cancel-wait').addEventListener('click', returnToLobby);
+    document.getElementById('btn-back-lobby').addEventListener('click', returnToLobby);
+    document.getElementById('btn-result-lobby').addEventListener('click', returnToLobby);
+    document.getElementById('btn-result-rematch').addEventListener('click', triggerRematch);
+    document.getElementById('btn-rematch-bar').addEventListener('click', triggerRematch);
+    document.getElementById('btn-confirm-place').addEventListener('click', () => {
+      if (appState.previewCell) commitPlayerMove(appState.previewCell.r, appState.previewCell.c);
+    });
+
+    document.getElementById('btn-help').addEventListener('click', () => {
+      sfx.select();
+      document.getElementById('modal-help').classList.remove('hidden');
+    });
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.close).classList.add('hidden');
+      });
+    });
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      sfx.enabled = !sfx.enabled;
+      e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇';
+    });
+  </script>
+</body>
+</html>
