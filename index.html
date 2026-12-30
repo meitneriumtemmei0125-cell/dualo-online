@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DUELO ONLINE - オンライン対戦ボードゲーム</title>
+  <title>DUALO ONLINE - オンライン対戦ボードゲーム</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Tone.js for procedural sound effects -->
@@ -78,7 +78,6 @@
       z-index: 2;
     }
 
-    /* Static cell containers (never destroyed on hover!) */
     .cell {
       position: relative;
       border-radius: 12px;
@@ -125,7 +124,6 @@
       border-color: rgba(244, 63, 94, 0.65);
     }
 
-    /* Cell content & preview pill layers */
     .cell-content {
       width: 100%;
       height: 100%;
@@ -175,7 +173,7 @@
       box-shadow: 0 0 16px rgba(253, 224, 71, 0.78), 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }
 
-    /* 8-direction protruding arrows */
+    /* 4-direction protruding arrows */
     .dir-pin {
       position: absolute;
       width: 0;
@@ -183,14 +181,10 @@
       z-index: 6;
       filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85));
     }
-    .dir-N  { top: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid var(--pin-color); }
-    .dir-S  { bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--pin-color); }
-    .dir-W  { left: -6px; top: 50%; transform: translateY(-50%); border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid var(--pin-color); }
-    .dir-E  { right: -6px; top: 50%; transform: translateY(-50%); border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--pin-color); }
-    .dir-NE { top: -5px; right: -5px; transform: rotate(45deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
-    .dir-SE { bottom: -5px; right: -5px; transform: rotate(135deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
-    .dir-SW { bottom: -5px; left: -5px; transform: rotate(225deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
-    .dir-NW { top: -5px; left: -5px; transform: rotate(315deg); border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+    .dir-N { top: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid var(--pin-color); }
+    .dir-S { bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--pin-color); }
+    .dir-W { left: -6px; top: 50%; transform: translateY(-50%); border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid var(--pin-color); }
+    .dir-E { right: -6px; top: 50%; transform: translateY(-50%); border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--pin-color); }
 
     /* Cancer chips */
     .cancer-chip {
@@ -221,7 +215,7 @@
       box-shadow: 0 0 14px rgba(56, 189, 248, 0.65), inset 0 0 12px rgba(125, 211, 252, 0.45) !important;
     }
 
-    /* Hand cards (5-column responsive dock) */
+    /* Hand cards */
     .hand-card {
       position: relative;
       border-radius: 13px;
@@ -274,6 +268,11 @@
       background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
       border: 1px solid rgba(254, 240, 138, 0.55);
       color: #0f172a;
+    }
+    .btn-rose {
+      background: linear-gradient(135deg, #f43f5e 0%, #be123c 100%);
+      border: 1px solid rgba(254, 205, 211, 0.55);
+      color: #fff;
     }
     .btn-slate {
       background: linear-gradient(135deg, rgba(51, 65, 85, 0.92), rgba(30, 41, 59, 0.95));
@@ -337,7 +336,7 @@
         </div>
         <div class="leading-tight truncate">
           <h1 class="font-num text-xl sm:text-2xl font-bold tracking-wider bg-gradient-to-r from-cyan-300 via-white to-pink-300 bg-clip-text text-transparent">
-            DUELO <span class="text-xs sm:text-sm font-black text-amber-300">ONLINE</span>
+            DUALO <span class="text-xs sm:text-sm font-black text-amber-300">ONLINE</span>
           </h1>
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold truncate">
             <span id="conn-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -397,16 +396,23 @@
       </div>
 
       <!-- Offline CPU Practice Card -->
-      <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-4 shadow-xl backdrop-blur-md space-y-2.5">
+      <div class="rounded-2xl bg-slate-900/80 border border-amber-500/40 p-4 shadow-xl backdrop-blur-md space-y-2.5">
         <div>
-          <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black tracking-wider">OFFLINE PRACTICE</span>
-          <h2 class="text-base font-black text-white mt-1">CPUと練習対戦する</h2>
+          <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 text-[10px] font-black tracking-wider">CPU BATTLE</span>
+          <h2 class="text-base font-black text-white mt-1">CPUと対戦する</h2>
         </div>
-        <p class="text-xs text-slate-400">
-          オフラインで即座にAIと対戦できます。連結コンボやスキル効果の練習にどうぞ！
+        <p class="text-xs text-slate-400 leading-relaxed">
+          「最強（鬼）」はカードカウンティングで撃破確率を厳密計算し、2〜3手先の反撃・妨害まで読んで戦うフェアAIです。
         </p>
+
+        <div id="cpu-diff-group" class="grid grid-cols-3 gap-1.5 pt-0.5">
+          <button type="button" data-diff="easy" class="diff-btn btn-game btn-slate py-1.5 text-[11px]">ふつう</button>
+          <button type="button" data-diff="strong" class="diff-btn btn-game btn-slate py-1.5 text-[11px]">つよい</button>
+          <button type="button" data-diff="master" class="diff-btn btn-game btn-rose py-1.5 text-[11px]">最強（鬼）</button>
+        </div>
+
         <button id="btn-start-cpu" class="btn-game btn-gold w-full py-2.5 text-sm">
-          🤖 CPUと練習対戦する
+          🤖 CPUと対戦開始！
         </button>
       </div>
     </section>
@@ -533,7 +539,7 @@
         <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-cyan-500 border border-cyan-200"></span>先攻 P1</span>
         <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-pink-500 border border-pink-200"></span>後攻 P2</span>
         <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-violet-700 border border-violet-300"></span>固定キャンサー</span>
-        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-orange-600 border border-orange-300"></span>移動キャンサー</span>
+        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-orange-600 border border-orange-300"></span>移動キャンサー（詰まると90°回転）</span>
       </div>
     </section>
   </div>
@@ -545,18 +551,18 @@
   <div id="modal-help" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/80 backdrop-blur-sm">
     <div class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
       <div class="px-4 py-3 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
-        <h2 class="text-base font-black text-white">DUELO ONLINE ルール</h2>
+        <h2 class="text-base font-black text-white">DUALO ONLINE ルール</h2>
         <button data-close="modal-help" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold">×</button>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto text-xs text-slate-200 leading-relaxed">
         <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
-          <div class="font-black text-cyan-300 mb-1">1. 矢印（8方向）でつなげて合算</div>
-          <p>各駒の辺や角にある<strong>矢印</strong>が隣の自分の駒に向いていると、パワーが次々と流れ込んで合算されます（斜め連結も対応）。</p>
+          <div class="font-black text-cyan-300 mb-1">1. 矢印（上下左右4方向）でつなげて合算</div>
+          <p>各駒の辺にある<strong>矢印（最低1方向）</strong>が隣の自分の駒に向いていると、パワーが次々と流れ込んで合算されます（斜めなし）。</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
-          <div class="font-black text-amber-300 mb-1">2. キャンサーを倒してPt獲得</div>
-          <p>キャンサーのマスに<strong>「自分の駒＋流れ込む連結パワー ≧ 数値」</strong>で配置すると撃破＆数値分のPtを獲得！<br>
-          オレンジ色の<strong>移動キャンサー</strong>はターン終了時に矢印方向へ1マス移動しますが、進路に駒を置けば足止めできます。</p>
+          <div class="font-black text-amber-300 mb-1">2. キャンサーを倒してPt獲得＆90°回転</div>
+          <p>キャンサーのマスに<strong>「自分の駒＋流れ込む連結パワー ≧ 数値」</strong>で配置すると撃破＆元の数値分のPtを獲得！<br>
+          オレンジ色の<strong>移動キャンサー</strong>は毎ラウンド終了時（P2の手番後）に矢印方向へ1マス進みます。前が<strong>盤外・駒・他のキャンサー</strong>で塞がれているときは、<strong>その1ターンをかけて時計回りに90°回転</strong>します。</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
           <div class="font-black text-pink-300 mb-1">3. 特殊スキル駒</div>
@@ -602,14 +608,14 @@
   </div>
 
   <!-- =====================================================================
-       MAIN APPLICATION SCRIPT (Firebase v10 ES Modules + Safe JSON Storage)
+       MAIN APPLICATION SCRIPT (Firebase v10 + Super-Strong Fair AI)
   ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, get, update, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     /* -------------------------------------------------------------------
-       1. FIREBASE INITIALIZATION
+       1. FIREBASE INITIALIZATION (既存プロジェクト接続を維持)
     ------------------------------------------------------------------- */
     const firebaseConfig = {
       apiKey: "AIzaSyAZyvYhHjQZkm1FZQKye7N0wOwnYZ7Bbkw",
@@ -630,43 +636,51 @@
     }
 
     /* -------------------------------------------------------------------
-       2. CONSTANTS & SQUAD CARD ROSTER
+       2. CONSTANTS & ROSTER (4方向のみ・最低1方向)
     ------------------------------------------------------------------- */
     const GRID = 5;
     const HAND_SIZE = 5;
 
+    const DIR_LIST = ['N', 'E', 'S', 'W'];
+    const DIR_DR = [-1, 0, 1, 0];
+    const DIR_DC = [0, 1, 0, -1];
     const DIR_VEC = {
-      N:  { dr: -1, dc:  0 },
-      NE: { dr: -1, dc:  1 },
-      E:  { dr:  0, dc:  1 },
-      SE: { dr:  1, dc:  1 },
-      S:  { dr:  1, dc:  0 },
-      SW: { dr:  1, dc: -1 },
-      W:  { dr:  0, dc: -1 },
-      NW: { dr: -1, dc: -1 }
+      N: { dr: -1, dc:  0 },
+      E: { dr:  0, dc:  1 },
+      S: { dr:  1, dc:  0 },
+      W: { dr:  0, dc: -1 }
     };
-    const OPP_DIR = {
-      N: 'S', NE: 'SW', E: 'W', SE: 'NW',
-      S: 'N', SW: 'NE', W: 'E', NW: 'SE'
-    };
-    const DIR_LIST = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const OPP_DIR = { N: 'S', E: 'W', S: 'N', W: 'E' };
+
+    function makeDirMask(dirs) {
+      let m = 0;
+      for (const d of dirs) {
+        const idx = DIR_LIST.indexOf(d);
+        if (idx >= 0) m |= (1 << idx);
+      }
+      return m;
+    }
 
     const CARDS = [
-      { id: 'ruka',    name: '月歌',    squad: '31A', power: 2, dirs: ['N','E','S','W'],                        skill: null,     skillLabel: '',       desc: '上下左右につなぐ万能中継役' },
-      { id: 'tama',    name: 'タマ',    squad: '31A', power: 0, dirs: ['N','NE','E','SE','S','SW','W','NW'],    skill: null,     skillLabel: '',       desc: '全8方向につなぐ最強ブリッジ！' },
-      { id: 'yuki',    name: 'ユキ',    squad: '31A', power: 2, dirs: ['N','E','S','W'],                        skill: 'weaken', skillLabel: '弱体化', desc: 'スキル：周囲3×3のキャンサー数値 -2' },
-      { id: 'ichiko',  name: '一千子',  squad: '31E', power: 2, dirs: ['N','E','S','W'],                        skill: 'buff',   skillLabel: '強化',   desc: 'スキル：周囲3×3の味方駒パワー +1' },
-      { id: 'nanami',  name: '七海',    squad: '司令部', power: 3, dirs: ['W','E'],                             skill: 'stun',   skillLabel: '足止め', desc: 'スキル：周囲3×3の移動キャンサー2T停止' },
-      { id: 'karen',   name: '可憐',    squad: '31A', power: 3, dirs: ['NE','SE','SW','NW'],                    skill: null,     skillLabel: '',       desc: '斜め4方向につなげる奇襲役' },
-      { id: 'megumi',  name: 'めぐみ',  squad: '31A', power: 3, dirs: ['N','S'],                                skill: null,     skillLabel: '',       desc: '上下連結アタッカー' },
-      { id: 'tsukasa', name: 'つかさ',  squad: '31A', power: 4, dirs: ['N','E','S'],                            skill: null,     skillLabel: '',       desc: '3方向＋パワー4の主力' },
-      { id: 'misato',  name: '三郷',    squad: '31D', power: 4, dirs: ['N','W','S'],                            skill: null,     skillLabel: '',       desc: '左・上下3方向＋パワー4' },
-      { id: 'carol',   name: 'キャロル',squad: '31X', power: 5, dirs: ['E'],                                    skill: null,     skillLabel: '',       desc: 'パワー5の高火力フィニッシャー' },
-      { id: 'chie',    name: '千恵',    squad: '30G', power: 5, dirs: ['NW','SE'],                              skill: null,     skillLabel: '',       desc: '斜め連結＋パワー5のエース' },
-      { id: 'byakko',  name: 'ビャッコ',squad: '31B', power: 6, dirs: [],                                       skill: null,     skillLabel: '',       desc: '連結なし・単体最大パワー6！' }
-    ];
+      { id: 'ruka',    name: '月歌',    squad: '31A', power: 2, dirs: ['N','E','S','W'], skill: null,     skillLabel: '',       desc: '上下左右につなぐ万能中継役' },
+      { id: 'tama',    name: 'タマ',    squad: '31A', power: 3, dirs: ['N','E','S','W'], skill: null,     skillLabel: '',       desc: '上下左右につなぐ高パワーブリッジ！' },
+      { id: 'yuki',    name: 'ユキ',    squad: '31A', power: 2, dirs: ['N','E','S','W'], skill: 'weaken', skillLabel: '弱体化', desc: 'スキル：周囲3×3のキャンサー数値 -2' },
+      { id: 'ichiko',  name: '一千子',  squad: '31E', power: 2, dirs: ['N','E','S','W'], skill: 'buff',   skillLabel: '強化',   desc: 'スキル：周囲3×3の味方駒パワー +1' },
+      { id: 'nanami',  name: '七海',    squad: '司令部', power: 3, dirs: ['W','E'],      skill: 'stun',   skillLabel: '足止め', desc: 'スキル：周囲3×3の移動キャンサー2T停止' },
+      { id: 'karen',   name: '可憐',    squad: '31A', power: 4, dirs: ['W','E'],         skill: null,     skillLabel: '',       desc: '左右連結＋パワー4のアタッカー' },
+      { id: 'megumi',  name: 'めぐみ',  squad: '31A', power: 3, dirs: ['N','S'],         skill: null,     skillLabel: '',       desc: '上下連結アタッカー' },
+      { id: 'tsukasa', name: 'つかさ',  squad: '31A', power: 4, dirs: ['N','E','S'],     skill: null,     skillLabel: '',       desc: '右・上下3方向＋パワー4の主力' },
+      { id: 'misato',  name: '三郷',    squad: '31D', power: 4, dirs: ['N','W','S'],     skill: null,     skillLabel: '',       desc: '左・上下3方向＋パワー4の主力' },
+      { id: 'carol',   name: 'キャロル',squad: '31X', power: 5, dirs: ['E'],             skill: null,     skillLabel: '',       desc: '右1方向＋パワー5の高火力フィニッシャー' },
+      { id: 'chie',    name: '千恵',    squad: '30G', power: 5, dirs: ['N','S'],         skill: null,     skillLabel: '',       desc: '上下連結＋パワー5のエース' },
+      { id: 'byakko',  name: 'ビャッコ',squad: '31B', power: 6, dirs: ['N'],             skill: null,     skillLabel: '',       desc: '上1方向・単体最大パワー6！' }
+    ].map(c => ({ ...c, dirMask: makeDirMask(c.dirs) }));
+
     const CARD_MAP = Object.fromEntries(CARDS.map(c => [c.id, c]));
     const DEFAULT_DECK_IDS = CARDS.map(c => c.id);
+
+    // 中央の十字4マス（複数キャンサーに同時アクセスできる黄金マス）
+    const GOLDEN_MASK = (1 << (1 * 5 + 2)) | (1 << (2 * 5 + 1)) | (1 << (2 * 5 + 3)) | (1 << (3 * 5 + 2));
 
     /* -------------------------------------------------------------------
        3. SOUND ENGINE (Tone.js)
@@ -729,12 +743,13 @@
     ------------------------------------------------------------------- */
     let roomUnsubscribeRef = null;
     let cpuTimer = null;
-    const cellNodes = []; // 5x5 matrix of persistent DOM nodes { cell, content, pill }
+    const cellNodes = [];
 
     const appState = {
-      mode: 'lobby',        // 'lobby' | 'online' | 'cpu'
+      mode: 'lobby',          // 'lobby' | 'online' | 'cpu'
+      cpuDifficulty: 'master', // 'easy' | 'strong' | 'master'
       roomId: null,
-      myRole: 'p1',         // 'p1' | 'p2'
+      myRole: 'p1',           // 'p1' | 'p2'
       selectedHandIdx: 0,
       previewCell: null,
       lastPointerType: 'mouse',
@@ -746,6 +761,19 @@
        5. PURE GAME LOGIC
     ------------------------------------------------------------------- */
     function inBounds(r, c) { return r >= 0 && r < GRID && c >= 0 && c < GRID; }
+
+    function rotate90CW(dr, dc) {
+      // N(-1,0) -> E(0,1) -> S(1,0) -> W(0,-1) -> N(-1,0)
+      return { dr: dc, dc: -dr };
+    }
+
+    function getMoveArrowGlyph(dr, dc) {
+      if (dr === -1) return '↑';
+      if (dr === 1) return '↓';
+      if (dc === -1) return '←';
+      if (dc === 1) return '→';
+      return '';
+    }
 
     function shuffle(arr) {
       const a = [...arr];
@@ -766,7 +794,6 @@
     function createInitialGameState() {
       const board = Array.from({ length: GRID }, () => Array(GRID).fill(null));
 
-      // Balanced 5x5 Cancer layout (HP 3..12)
       const cancers = [
         { r: 0, c: 2, type: 'mover',  hp: 8,  dr: 1,  dc: 0, name: 'ノッカー' },
         { r: 1, c: 1, type: 'normal', hp: 3,  dr: 0,  dc: 0, name: 'ホッパー' },
@@ -811,10 +838,6 @@
       };
     }
 
-    /**
-     * Serialize/Deserialize game state cleanly using JSON strings
-     * so Firebase Realtime Database NEVER strips null entries from 2D arrays!
-     */
     function serializeForFirebase(game, extra = {}) {
       return {
         ...extra,
@@ -926,6 +949,7 @@
       const hand = game.hands[role] || [];
       for (const id of hand) {
         const def = CARD_MAP[id];
+        if (!def) continue;
         for (let r = 0; r < GRID; r++) {
           for (let c = 0; c < GRID; c++) {
             if (evaluatePlacement(game.board, r, c, role, def).legal) return true;
@@ -935,7 +959,12 @@
       return false;
     }
 
-    function moveCancers(board) {
+    /**
+     * 移動キャンサー処理：
+     * 前が空いていれば1マス前進。
+     * 前が盤外・駒・他のキャンサーで塞がれていれば、1ターンかけて時計回りに90°回転する。
+     */
+    function moveCancers(board, events = null) {
       const movers = [];
       for (let r = 0; r < GRID; r++) {
         for (let c = 0; c < GRID; c++) {
@@ -951,17 +980,17 @@
           cancer.stunned--;
           continue;
         }
-        let nr = m.r + cancer.dr;
-        let nc = m.c + cancer.dc;
-        if (!inBounds(nr, nc)) {
-          cancer.dr = -cancer.dr;
-          cancer.dc = -cancer.dc;
-          nr = m.r + cancer.dr;
-          nc = m.c + cancer.dc;
-        }
+        const nr = m.r + cancer.dr;
+        const nc = m.c + cancer.dc;
         if (inBounds(nr, nc) && board[nr][nc] === null) {
           board[nr][nc] = cancer;
           board[m.r][m.c] = null;
+          if (events) events.push({ type: 'move', r: nr, c: nc });
+        } else {
+          const rot = rotate90CW(cancer.dr, cancer.dc);
+          cancer.dr = rot.dr;
+          cancer.dc = rot.dc;
+          if (events) events.push({ type: 'rotate', r: m.r, c: m.c, dr: rot.dr, dc: rot.dc });
         }
       }
     }
@@ -979,13 +1008,11 @@
 
       const killed = g.board[r][c]?.kind === 'cancer' ? g.board[r][c] : null;
 
-      // Consume card and draw replacement
       hand.splice(handIdx, 1);
       if (deck.length > 0 && hand.length < HAND_SIZE) {
         hand.push(deck.shift());
       }
 
-      // Place piece
       g.board[r][c] = {
         kind: 'piece',
         owner: role,
@@ -997,7 +1024,7 @@
         buff: 0
       };
 
-      const roleLabel = role === 'p1' ? '先攻(P1)' : '後攻(P2)';
+      const roleLabel = role === 'p1' ? '先攻(P1)' : (appState.mode === 'cpu' ? 'CPU(P2)' : '後攻(P2)');
       let logText = `${roleLabel}が「${def.name}」を配置`;
 
       if (killed) {
@@ -1006,7 +1033,6 @@
         logText = `${roleLabel}の${def.name}が${killed.name}を撃破！ (+${killed.points}Pt)`;
       }
 
-      // Placement skills
       let skillTriggered = false;
       if (def.skill === 'weaken') {
         for (let dr = -1; dr <= 1; dr++) {
@@ -1046,8 +1072,15 @@
         if (skillTriggered) logText += ' 【足止め】';
       }
 
+      const cancerEvents = [];
       if (role === 'p2') {
-        moveCancers(g.board);
+        moveCancers(g.board, cancerEvents);
+      }
+      const rotated = cancerEvents
+        .filter(e => e.type === 'rotate')
+        .map(e => ({ r: e.r, c: e.c, arrow: getMoveArrowGlyph(e.dr, e.dc) }));
+      if (rotated.length > 0) {
+        logText += ` / キャンサー回転(${rotated.map(x => x.arrow).join('')})`;
       }
 
       const remPts = remainingCancerPoints(g.board);
@@ -1075,13 +1108,639 @@
       }
 
       g.lastLog = logText;
-      g.lastMove = { r, c, killedPts: killed ? killed.points : 0, skill: skillTriggered, links: Math.max(0, ev.visited.size - 1) };
+      g.lastMove = {
+        r, c,
+        killedPts: killed ? killed.points : 0,
+        skill: skillTriggered,
+        links: Math.max(0, ev.visited.size - 1),
+        rotated
+      };
       g.moveSeq = (g.moveSeq || 0) + 1;
       return g;
     }
 
     /* -------------------------------------------------------------------
-       6. FIREBASE ONLINE SYNC
+       6. HIGH-SPEED FAIR AI ENGINE (2〜3手読み＋厳密カウンティング確率)
+    ------------------------------------------------------------------- */
+    function nCr(n, r) {
+      if (r < 0 || r > n) return 0;
+      if (r === 0 || r === n) return 1;
+      let res = 1;
+      const k = Math.min(r, n - r);
+      for (let i = 1; i <= k; i++) res = (res * (n - i + 1)) / i;
+      return res;
+    }
+
+    function computeHandMinWeights(n, h) {
+      if (h <= 0 || n <= 0) return [];
+      if (h >= n) return [1];
+      const denom = nCr(n, h);
+      const weights = [];
+      for (let i = 0; i <= n - h; i++) {
+        weights.push(nCr(n - 1 - i, h - 1) / denom);
+      }
+      return weights;
+    }
+
+    function cloneBoardFast(board) {
+      const out = new Array(GRID);
+      for (let r = 0; r < GRID; r++) {
+        const src = board[r];
+        const dst = new Array(GRID);
+        for (let c = 0; c < GRID; c++) {
+          const cell = src[c];
+          if (cell === null) {
+            dst[c] = null;
+          } else if (cell.kind === 'piece') {
+            const dMask = cell.dirMask !== undefined
+              ? cell.dirMask
+              : (CARD_MAP[cell.cardId]?.dirMask ?? makeDirMask(cell.dirs));
+            dst[c] = {
+              kind: 'piece',
+              owner: cell.owner,
+              cardId: cell.cardId,
+              power: cell.power,
+              dirMask: dMask,
+              skill: cell.skill,
+              buff: cell.buff || 0
+            };
+          } else {
+            dst[c] = {
+              kind: 'cancer',
+              cancerType: cell.cancerType,
+              hp: cell.hp,
+              points: cell.points,
+              dr: cell.dr,
+              dc: cell.dc,
+              stunned: cell.stunned || 0
+            };
+          }
+        }
+        out[r] = dst;
+      }
+      return out;
+    }
+
+    function getUnseenCards(board, owner) {
+      const played = new Set();
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const cell = board[r][c];
+          if (cell && cell.kind === 'piece' && cell.owner === owner) {
+            played.add(cell.cardId);
+          }
+        }
+      }
+      return DEFAULT_DECK_IDS.filter(id => !played.has(id));
+    }
+
+    function fastIncomingFlow(board, targetR, targetC, owner, willBuff) {
+      const q = new Int8Array(25);
+      let head = 0, tail = 0;
+      const startIdx = targetR * 5 + targetC;
+      let visited = 1 << startIdx;
+      q[tail++] = startIdx;
+      let total = 0;
+
+      while (head < tail) {
+        const idx = q[head++];
+        const r = (idx / 5) | 0;
+        const c = idx % 5;
+        for (let i = 0; i < 4; i++) {
+          const nr = r + DIR_DR[i];
+          const nc = c + DIR_DC[i];
+          if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) continue;
+          const nIdx = nr * 5 + nc;
+          const bit = 1 << nIdx;
+          if (visited & bit) continue;
+          const cell = board[nr][nc];
+          if (!cell || cell.kind !== 'piece' || cell.owner !== owner) continue;
+          const dMask = cell.dirMask !== undefined ? cell.dirMask : (CARD_MAP[cell.cardId]?.dirMask ?? 0);
+          if (dMask & (1 << ((i + 2) & 3))) {
+            visited |= bit;
+            let pow = cell.power + (cell.buff || 0);
+            if (willBuff && Math.abs(nr - targetR) <= 1 && Math.abs(nc - targetC) <= 1) {
+              pow += 1;
+            }
+            total += pow;
+            q[tail++] = nIdx;
+          }
+        }
+      }
+      return total;
+    }
+
+    function canCardKillAt(board, r, c, owner, def, baseFlow) {
+      const cell = board[r][c];
+      if (!cell || cell.kind !== 'cancer') return false;
+      const effHp = def.skill === 'weaken' ? Math.max(1, cell.hp - 2) : cell.hp;
+      const flow = def.skill === 'buff' ? fastIncomingFlow(board, r, c, owner, true) : baseFlow;
+      return def.power + flow >= effHp;
+    }
+
+    function simApplyMove(board, p1Score, p2Score, role, def, r, c) {
+      const cell = board[r][c];
+      if (cell && cell.kind === 'piece') return null;
+
+      let killedPts = 0;
+      if (cell && cell.kind === 'cancer') {
+        const effHp = def.skill === 'weaken' ? Math.max(1, cell.hp - 2) : cell.hp;
+        const flow = fastIncomingFlow(board, r, c, role, def.skill === 'buff');
+        if (def.power + flow < effHp) return null;
+        killedPts = cell.points;
+      }
+
+      const nb = cloneBoardFast(board);
+      let np1 = p1Score;
+      let np2 = p2Score;
+      if (killedPts > 0) {
+        if (role === 'p1') np1 += killedPts;
+        else np2 += killedPts;
+      }
+
+      nb[r][c] = {
+        kind: 'piece',
+        owner: role,
+        cardId: def.id,
+        power: def.power,
+        dirMask: def.dirMask,
+        skill: def.skill,
+        buff: 0
+      };
+
+      if (def.skill === 'weaken') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && nb[nr][nc]?.kind === 'cancer') {
+              nb[nr][nc].hp = Math.max(1, nb[nr][nc].hp - 2);
+            }
+          }
+        }
+      } else if (def.skill === 'buff') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && nb[nr][nc]?.kind === 'piece' && nb[nr][nc].owner === role) {
+              nb[nr][nc].buff = (nb[nr][nc].buff || 0) + 1;
+            }
+          }
+        }
+      } else if (def.skill === 'stun') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5 && nb[nr][nc]?.kind === 'cancer' && nb[nr][nc].cancerType === 'mover') {
+              nb[nr][nc].stunned = 2;
+            }
+          }
+        }
+      }
+
+      if (role === 'p2') {
+        moveCancers(nb, null);
+      }
+
+      let remPts = 0;
+      for (let rr = 0; rr < 5; rr++) {
+        for (let cc = 0; cc < 5; cc++) {
+          if (nb[rr][cc]?.kind === 'cancer') remPts += nb[rr][cc].points;
+        }
+      }
+
+      let terminal = false;
+      let winner = null;
+      if (remPts === 0 || np1 > np2 + remPts || np2 > np1 + remPts) {
+        terminal = true;
+        winner = np1 > np2 ? 'p1' : np2 > np1 ? 'p2' : 'draw';
+      }
+
+      return { board: nb, p1Score: np1, p2Score: np2, remPts, killedPts, terminal, winner };
+    }
+
+    function cardReserveValue(def, hasHighCancer, hasMover, friendlyCount) {
+      let v = def.power * 0.42 + def.dirs.length * 0.48;
+      if (def.skill === 'weaken' && hasHighCancer) v += 2.6;
+      if (def.skill === 'buff' && friendlyCount >= 1) v += 2.4;
+      if (def.skill === 'stun' && hasMover) v += 1.4;
+      return v;
+    }
+
+    /**
+     * P2視点の盤面評価関数（高いほどCPU有利）
+     */
+    function evaluateBoard(board, p1Score, p2Score, p2Hand, p1Unseen, p1HandSize, nextTurn, remPts, terminal, winner) {
+      if (terminal || remPts === 0 || p1Score > p2Score + remPts || p2Score > p1Score + remPts) {
+        const w = winner || (p2Score > p1Score ? 'p2' : p1Score > p2Score ? 'p1' : 'draw');
+        if (w === 'p2') return 100000 + (p2Score - p1Score) * 100;
+        if (w === 'p1') return -100000 + (p2Score - p1Score) * 100;
+        return 0;
+      }
+
+      let score = (p2Score - p1Score) * 24.0;
+
+      // キャンサー・空きマスのフロー計算（事前キャッシュ）
+      let hasHighCancer = false;
+      let hasMover = false;
+      let p2Pieces = 0;
+      let p1Pieces = 0;
+      const cancers = [];
+      const adjCancerMask = new Uint8Array(25);
+      const flowP2 = new Int16Array(25);
+      const flowP1 = new Int16Array(25);
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = board[r][c];
+          if (!cell) continue;
+          if (cell.kind === 'cancer') {
+            cancers.push({ r, c, cell });
+            if (cell.hp >= 5) hasHighCancer = true;
+            if (cell.cancerType === 'mover') hasMover = true;
+            for (let i = 0; i < 4; i++) {
+              const nr = r + DIR_DR[i], nc = c + DIR_DC[i];
+              if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) adjCancerMask[nr * 5 + nc] = 1;
+            }
+          } else if (cell.kind === 'piece') {
+            if (cell.owner === 'p2') p2Pieces++;
+            else p1Pieces++;
+          }
+        }
+      }
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = board[r][c];
+          if (!cell || cell.kind === 'cancer') {
+            const idx = r * 5 + c;
+            flowP2[idx] = fastIncomingFlow(board, r, c, 'p2', false);
+            flowP1[idx] = fastIncomingFlow(board, r, c, 'p1', false);
+          }
+        }
+      }
+
+      const nUnseen = p1Unseen.length;
+      const h1 = Math.min(p1HandSize, nUnseen);
+
+      for (const cn of cancers) {
+        const { r, c, cell } = cn;
+        const idx = r * 5 + c;
+        const pts = cell.points;
+        const hp = Math.max(1, cell.hp);
+        const f2 = flowP2[idx];
+        const f1 = flowP1[idx];
+
+        const ratio2 = Math.min(1, f2 / hp);
+        const ratio1 = Math.min(1, f1 / hp);
+        score += pts * (4.2 * ratio2 * ratio2 - 4.9 * ratio1 * ratio1);
+
+        // P2が今すぐ倒せるか
+        let p2CanKill = false;
+        for (let i = 0; i < p2Hand.length; i++) {
+          if (canCardKillAt(board, r, c, 'p2', CARD_MAP[p2Hand[i]], f2)) {
+            p2CanKill = true;
+            break;
+          }
+        }
+        if (p2CanKill) {
+          score += pts * (nextTurn === 'p2' ? 9.5 : 4.3);
+        }
+
+        // P1が今すぐ倒せる厳密確率（カンティングのみ・カンニングなし）
+        if (h1 > 0 && nUnseen > 0) {
+          let killCards = 0;
+          for (let i = 0; i < nUnseen; i++) {
+            if (canCardKillAt(board, r, c, 'p1', CARD_MAP[p1Unseen[i]], f1)) killCards++;
+          }
+          if (killCards > 0) {
+            const pKill = 1 - nCr(nUnseen - killCards, h1) / nCr(nUnseen, h1);
+            score -= pts * pKill * (nextTurn === 'p1' ? 11.5 : 4.9);
+          }
+        }
+
+        // キャンサーに隣接する空きマス（発射台）の制御
+        for (let i = 0; i < 4; i++) {
+          const nr = r + DIR_DR[i], nc = c + DIR_DC[i];
+          if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) continue;
+          if (board[nr][nc] === null) {
+            const nIdx = nr * 5 + nc;
+            score += flowP2[nIdx] * (pts * 0.16);
+            score -= flowP1[nIdx] * (pts * 0.20);
+          }
+        }
+
+        // 移動キャンサーの次ターン移動先/90°回転先予測
+        if (cell.cancerType === 'mover' && cell.stunned === 0) {
+          let mr = r + cell.dr, mc = c + cell.dc;
+          if (!(mr >= 0 && mr < 5 && mc >= 0 && mc < 5 && board[mr][mc] === null)) {
+            const rot = rotate90CW(cell.dr, cell.dc);
+            mr = r + rot.dr;
+            mc = c + rot.dc;
+          }
+          if (mr >= 0 && mr < 5 && mc >= 0 && mc < 5 && board[mr][mc] === null) {
+            const mIdx = mr * 5 + mc;
+            score += (flowP2[mIdx] - flowP1[mIdx] * 1.1) * 0.65;
+          }
+        }
+      }
+
+      // 盤上の駒の矢印効率＆黄金マス制御
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = board[r][c];
+          if (!cell || cell.kind !== 'piece') continue;
+          const sign = cell.owner === 'p2' ? 1 : -1;
+          const bit = 1 << (r * 5 + c);
+          if (GOLDEN_MASK & bit) score += 1.65 * sign;
+
+          const dMask = cell.dirMask !== undefined ? cell.dirMask : (CARD_MAP[cell.cardId]?.dirMask ?? 0);
+          for (let i = 0; i < 4; i++) {
+            if (!(dMask & (1 << i))) continue;
+            const nr = r + DIR_DR[i], nc = c + DIR_DC[i];
+            if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) {
+              score -= 0.72 * sign; // 盤外へ向く無駄矢印
+              continue;
+            }
+            const adj = board[nr][nc];
+            if (adj === null) {
+              score += (adjCancerMask[nr * 5 + nc] ? 0.95 : 0.25) * sign;
+            } else if (adj.kind === 'cancer') {
+              score += 0.45 * sign;
+            } else if (adj.owner === cell.owner) {
+              score += 1.15 * sign;
+            } else {
+              score -= 0.35 * sign; // 敵駒にブロックされている矢印
+            }
+          }
+        }
+      }
+
+      // 手札温存価値（切り札やスキルを無駄撃ちしないための微調整）
+      let p2Res = 0;
+      for (let i = 0; i < p2Hand.length; i++) {
+        p2Res += cardReserveValue(CARD_MAP[p2Hand[i]], hasHighCancer, hasMover, p2Pieces);
+      }
+      score += p2Res * 0.52;
+
+      if (h1 > 0 && nUnseen > 0) {
+        let p1ResSum = 0;
+        for (let i = 0; i < nUnseen; i++) {
+          p1ResSum += cardReserveValue(CARD_MAP[p1Unseen[i]], hasHighCancer, hasMover, p1Pieces);
+        }
+        score -= (p1ResSum / nUnseen) * h1 * 0.52;
+      }
+
+      return score;
+    }
+
+    function listLegalMovesForHand(board, owner, hand) {
+      const moves = [];
+      for (let hi = 0; hi < hand.length; hi++) {
+        const def = CARD_MAP[hand[hi]];
+        if (!def) continue;
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const cell = board[r][c];
+            if (cell && cell.kind === 'piece') continue;
+            if (cell && cell.kind === 'cancer') {
+              const effHp = def.skill === 'weaken' ? Math.max(1, cell.hp - 2) : cell.hp;
+              const flow = fastIncomingFlow(board, r, c, owner, def.skill === 'buff');
+              if (def.power + flow < effHp) continue;
+            }
+            moves.push({ hi, r, c, def });
+          }
+        }
+      }
+      return moves;
+    }
+
+    function findBestP1ReplyForCard(board, p1Score, p2Score, p2HandAfter, p1Unseen, p1HandSize, p1DeckLen, cardId) {
+      const def = CARD_MAP[cardId];
+      const p1UnseenAfter = p1Unseen.filter(id => id !== cardId);
+      const p1HandSizeAfter = p1DeckLen > 0 ? Math.min(HAND_SIZE, p1UnseenAfter.length) : Math.max(0, p1HandSize - 1);
+
+      let bestScore = Infinity;
+      let bestReply = null;
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const s1 = simApplyMove(board, p1Score, p2Score, 'p1', def, r, c);
+          if (!s1) continue;
+          const v = evaluateBoard(s1.board, s1.p1Score, s1.p2Score, p2HandAfter, p1UnseenAfter, p1HandSizeAfter, 'p2', s1.remPts, s1.terminal, s1.winner);
+          if (v < bestScore) {
+            bestScore = v;
+            bestReply = { score: v, cardId, r, c, s: s1, p1UnseenAfter, p1HandSizeAfter };
+          }
+        }
+      }
+
+      if (!bestReply) {
+        let remPts = 0;
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (board[r][c]?.kind === 'cancer') remPts += board[r][c].points;
+        const passScore = evaluateBoard(board, p1Score, p2Score, p2HandAfter, p1Unseen, p1HandSize, 'p2', remPts, false, null);
+        return { score: passScore, cardId, r: -1, c: -1, s: null, p1UnseenAfter: p1Unseen, p1HandSizeAfter: p1HandSize };
+      }
+      return bestReply;
+    }
+
+    function findBestMoveEasy(game) {
+      const moves = listLegalMovesForHand(game.board, 'p2', game.hands.p2);
+      if (moves.length === 0) return null;
+      let best = null, bestScore = -Infinity;
+      for (const m of moves) {
+        const s = simApplyMove(game.board, game.p1Score, game.p2Score, 'p2', m.def, m.r, m.c);
+        if (!s) continue;
+        let sc = Math.random() * 4;
+        if (s.killedPts > 0) sc += s.killedPts * 14;
+        sc += (4 - (Math.abs(m.r - 2) + Math.abs(m.c - 2))) * 2;
+        if (sc > bestScore) { bestScore = sc; best = m; }
+      }
+      return best;
+    }
+
+    function findBestMoveStrong(game) {
+      const p2Hand = game.hands.p2;
+      const p1Unseen = getUnseenCards(game.board, 'p1');
+      const p1HandSize = game.hands.p1.length;
+      const moves = listLegalMovesForHand(game.board, 'p2', p2Hand);
+      if (moves.length === 0) return null;
+
+      let best = null, bestScore = -Infinity;
+      for (const m of moves) {
+        const s = simApplyMove(game.board, game.p1Score, game.p2Score, 'p2', m.def, m.r, m.c);
+        if (!s) continue;
+        const p2HandAfter = p2Hand.filter((_, i) => i !== m.hi);
+        const sc = evaluateBoard(s.board, s.p1Score, s.p2Score, p2HandAfter, p1Unseen, p1HandSize, 'p1', s.remPts, s.terminal, s.winner);
+        if (sc > bestScore) { bestScore = sc; best = m; }
+      }
+      return best;
+    }
+
+    function findBestMoveMaster(game) {
+      const startMs = performance.now();
+      const TIME_BUDGET_MS = 650;
+
+      const p2Hand = game.hands.p2;
+      const p1Unseen = getUnseenCards(game.board, 'p1');
+      const p1HandSize = game.hands.p1.length;
+      const p1DeckLen = game.decks.p1.length;
+
+      const moves = listLegalMovesForHand(game.board, 'p2', p2Hand);
+      if (moves.length === 0) return null;
+      if (moves.length === 1) return moves[0];
+
+      // 1-ply 全候補評価＋即勝利チェック
+      let bestInstantWin = null;
+      let bestInstantMargin = -Infinity;
+      const candidates = [];
+
+      for (const m of moves) {
+        const s = simApplyMove(game.board, game.p1Score, game.p2Score, 'p2', m.def, m.r, m.c);
+        if (!s) continue;
+        if (s.terminal && s.winner === 'p2') {
+          const margin = s.p2Score - s.p1Score;
+          if (margin > bestInstantMargin) {
+            bestInstantMargin = margin;
+            bestInstantWin = m;
+          }
+        }
+        const p2HandAfter = p2Hand.filter((_, i) => i !== m.hi);
+        const preScore = evaluateBoard(s.board, s.p1Score, s.p2Score, p2HandAfter, p1Unseen, p1HandSize, 'p1', s.remPts, s.terminal, s.winner);
+        candidates.push({ m, s, p2HandAfter, preScore, d2Score: preScore, finalScore: preScore, p1Replies: null, weights: null });
+      }
+
+      if (bestInstantWin) return bestInstantWin;
+      if (candidates.length === 0) return null;
+
+      candidates.sort((a, b) => b.preScore - a.preScore);
+
+      // 撃破手は全部残し、それ以外から上位16手を厳選
+      const beam = [];
+      const seenKey = new Set();
+      for (const c of candidates) {
+        if (c.s.killedPts > 0) {
+          beam.push(c);
+          seenKey.add(`${c.m.hi}:${c.m.r}:${c.m.c}`);
+        }
+      }
+      for (const c of candidates) {
+        if (beam.length >= 22) break;
+        const k = `${c.m.hi}:${c.m.r}:${c.m.c}`;
+        if (!seenKey.has(k)) {
+          beam.push(c);
+          seenKey.add(k);
+        }
+      }
+
+      if (p1Unseen.length === 0 || p1HandSize === 0) {
+        return beam[0].m;
+      }
+
+      // Depth 2: P1の残りカードプールから厳密確率（順序統計）で最悪の反撃を期待値計算
+      for (const cand of beam) {
+        if (cand.s.terminal) {
+          cand.d2Score = cand.preScore;
+          continue;
+        }
+        if (performance.now() - startMs > TIME_BUDGET_MS) break;
+
+        const replies = [];
+        for (let i = 0; i < p1Unseen.length; i++) {
+          replies.push(findBestP1ReplyForCard(
+            cand.s.board, cand.s.p1Score, cand.s.p2Score,
+            cand.p2HandAfter, p1Unseen, p1HandSize, p1DeckLen, p1Unseen[i]
+          ));
+        }
+        replies.sort((a, b) => a.score - b.score);
+        const h1 = Math.min(p1HandSize, replies.length);
+        const weights = computeHandMinWeights(replies.length, h1);
+        let expected = 0;
+        for (let i = 0; i < weights.length; i++) {
+          expected += weights[i] * replies[i].score;
+        }
+        cand.d2Score = expected;
+        cand.finalScore = expected;
+        cand.p1Replies = replies;
+        cand.weights = weights;
+      }
+
+      beam.sort((a, b) => b.d2Score - a.d2Score);
+
+      // Depth 3: 上位6手について「P2 → P1最危険の反撃 → P2の追い打ち」を読み切る
+      const topK3 = beam.slice(0, 6);
+      let d3RefinedCount = 0;
+
+      for (const cand of topK3) {
+        if (cand.s.terminal || !cand.p1Replies || !cand.weights) continue;
+        if (performance.now() - startMs > TIME_BUDGET_MS) break;
+
+        let wSum = 0;
+        let vSum = 0;
+        const limit = Math.min(cand.weights.length, 3);
+
+        for (let idx = 0; idx < limit; idx++) {
+          const w = cand.weights[idx];
+          if (w <= 0) continue;
+          const r1 = cand.p1Replies[idx];
+
+          if (!r1.s || r1.s.terminal) {
+            vSum += w * r1.score;
+            wSum += w;
+            continue;
+          }
+
+          let bestV3 = -Infinity;
+          const hand3 = cand.p2HandAfter;
+          if (hand3.length === 0) {
+            bestV3 = r1.score;
+          } else {
+            for (let hi3 = 0; hi3 < hand3.length; hi3++) {
+              const def3 = CARD_MAP[hand3[hi3]];
+              const p2HandAfter3 = hand3.filter((_, i) => i !== hi3);
+              for (let r3 = 0; r3 < 5; r3++) {
+                for (let c3 = 0; c3 < 5; c3++) {
+                  const s3 = simApplyMove(r1.s.board, r1.s.p1Score, r1.s.p2Score, 'p2', def3, r3, c3);
+                  if (!s3) continue;
+                  const v3 = evaluateBoard(
+                    s3.board, s3.p1Score, s3.p2Score,
+                    p2HandAfter3, r1.p1UnseenAfter, r1.p1HandSizeAfter,
+                    'p1', s3.remPts, s3.terminal, s3.winner
+                  );
+                  if (v3 > bestV3) bestV3 = v3;
+                }
+              }
+            }
+          }
+
+          if (bestV3 === -Infinity) bestV3 = r1.score;
+          vSum += w * bestV3;
+          wSum += w;
+        }
+
+        if (wSum > 0) {
+          cand.finalScore = (vSum / wSum) + cand.d2Score * 0.001;
+          d3RefinedCount++;
+        }
+      }
+
+      if (d3RefinedCount > 0) {
+        topK3.sort((a, b) => b.finalScore - a.finalScore);
+        return topK3[0].m;
+      }
+      return beam[0].m;
+    }
+
+    function pickCpuMove(game) {
+      if (appState.cpuDifficulty === 'easy') return findBestMoveEasy(game);
+      if (appState.cpuDifficulty === 'strong') return findBestMoveStrong(game);
+      return findBestMoveMaster(game);
+    }
+
+    /* -------------------------------------------------------------------
+       7. FIREBASE ONLINE SYNC
     ------------------------------------------------------------------- */
     function detachRoomListener() {
       if (roomUnsubscribeRef) {
@@ -1192,6 +1851,7 @@
     }
 
     async function triggerRematch() {
+      if (cpuTimer) clearTimeout(cpuTimer);
       document.getElementById('modal-result').classList.add('hidden');
       appState.resultShown = false;
       appState.selectedHandIdx = 0;
@@ -1207,8 +1867,14 @@
     }
 
     /* -------------------------------------------------------------------
-       7. OFFLINE CPU PRACTICE MODE
+       8. OFFLINE CPU MODE
     ------------------------------------------------------------------- */
+    function getDiffLabel() {
+      if (appState.cpuDifficulty === 'easy') return 'ふつう';
+      if (appState.cpuDifficulty === 'strong') return 'つよい';
+      return '最強（鬼）';
+    }
+
     function startCpuMode() {
       detachRoomListener();
       if (cpuTimer) clearTimeout(cpuTimer);
@@ -1227,37 +1893,11 @@
 
     function runCpuTurn() {
       const g = appState.game;
-      if (!g || g.gameOver || g.turn !== 'p2') return;
+      if (appState.mode !== 'cpu' || !g || g.gameOver || g.turn !== 'p2') return;
 
-      const candidates = [];
-      const hand = g.hands.p2;
-      for (let hi = 0; hi < hand.length; hi++) {
-        const def = CARD_MAP[hand[hi]];
-        for (let r = 0; r < GRID; r++) {
-          for (let c = 0; c < GRID; c++) {
-            const ev = evaluatePlacement(g.board, r, c, 'p2', def);
-            if (!ev.legal) continue;
-            let score = Math.random() * 2;
-            if (ev.willKill) score += ev.points * 15;
-            else {
-              score += (ev.visited.size - 1) * 7;
-              score += (4 - (Math.abs(r - 2) + Math.abs(c - 2))) * 2;
-              for (const d of DIR_LIST) {
-                const nr = r + DIR_VEC[d].dr, nc = c + DIR_VEC[d].dc;
-                if (inBounds(nr, nc) && g.board[nr][nc]?.kind === 'cancer') {
-                  score += 5;
-                  if (def.dirs.includes(d)) score += 6;
-                }
-              }
-            }
-            candidates.push({ hi, r, c, score });
-          }
-        }
-      }
+      const best = pickCpuMove(g);
+      if (!best) return;
 
-      if (candidates.length === 0) return;
-      candidates.sort((a, b) => b.score - a.score);
-      const best = candidates[0];
       const next = applyMoveToGame(g, 'p2', best.hi, best.r, best.c);
       if (next) {
         appState.game = next;
@@ -1266,12 +1906,14 @@
         if (next.gameOver && !appState.resultShown) {
           appState.resultShown = true;
           setTimeout(() => showResultModal(next), 600);
+        } else if (next.turn === 'p2') {
+          cpuTimer = setTimeout(runCpuTurn, 550);
         }
       }
     }
 
     /* -------------------------------------------------------------------
-       8. INTERACTION
+       9. INTERACTION
     ------------------------------------------------------------------- */
     function isMyTurn() {
       const g = appState.game;
@@ -1308,7 +1950,7 @@
           appState.resultShown = true;
           setTimeout(() => showResultModal(next), 600);
         } else if (next.turn === 'p2') {
-          cpuTimer = setTimeout(runCpuTurn, 650);
+          cpuTimer = setTimeout(runCpuTurn, 220);
         }
       }
     }
@@ -1323,7 +1965,6 @@
       const def = CARD_MAP[hand[appState.selectedHandIdx]];
       const ev = evaluatePlacement(appState.game.board, r, c, appState.myRole, def);
 
-      // Mobile touch: 1st tap previews, 2nd tap places
       if (appState.lastPointerType === 'touch') {
         if (!appState.previewCell || appState.previewCell.r !== r || appState.previewCell.c !== c) {
           appState.previewCell = { r, c };
@@ -1353,10 +1994,18 @@
       } else {
         sfx.place(m.links || 0);
       }
+
+      if (Array.isArray(m.rotated) && m.rotated.length > 0) {
+        setTimeout(() => {
+          for (const rt of m.rotated) {
+            showPopup(rt.r, rt.c, `↻${rt.arrow}`, '#fdba74', '16px');
+          }
+        }, 160);
+      }
     }
 
     /* -------------------------------------------------------------------
-       9. PERSISTENT BOARD DOM + DECOUPLED PREVIEW RENDERING
+       10. RENDERING
     ------------------------------------------------------------------- */
     function initBoardGridOnce() {
       const grid = document.getElementById('board-grid');
@@ -1411,7 +2060,7 @@
       if (viewName === 'lobby') label.textContent = 'ロビー待機中';
       else if (viewName === 'waiting') label.textContent = `ルーム ${appState.roomId} 待機中`;
       else if (appState.mode === 'online') label.textContent = `オンライン | 部屋: ${appState.roomId} (${appState.myRole === 'p1' ? '先攻 P1' : '後攻 P2'})`;
-      else label.textContent = 'オフラインCPU練習モード';
+      else label.textContent = `CPU対戦｜難易度：${getDiffLabel()}`;
     }
 
     function renderAll() {
@@ -1433,7 +2082,9 @@
       document.getElementById('status-text').textContent = g.lastLog;
 
       document.getElementById('hud-p1-name').textContent = appState.myRole === 'p1' ? 'あなた (P1)' : '相手 (P1)';
-      document.getElementById('hud-p2-name').textContent = appState.mode === 'cpu' ? 'CPU (P2)' : (appState.myRole === 'p2' ? 'あなた (P2)' : '相手 (P2)');
+      document.getElementById('hud-p2-name').textContent = appState.mode === 'cpu'
+        ? `CPU ${getDiffLabel()}`
+        : (appState.myRole === 'p2' ? 'あなた (P2)' : '相手 (P2)');
 
       const p1Hud = document.getElementById('hud-p1');
       const p2Hud = document.getElementById('hud-p2');
@@ -1456,23 +2107,15 @@
         p2Hud.classList.remove('border-transparent');
         p1Hud.classList.remove('border-cyan-400');
         p1Hud.classList.add('border-transparent');
-        badge.textContent = appState.myRole === 'p2' ? 'あなたの番' : (appState.mode === 'cpu' ? 'CPU思考中…' : '相手の番 (P2)');
+        badge.textContent = appState.myRole === 'p2'
+          ? 'あなたの番'
+          : (appState.mode === 'cpu'
+            ? (appState.cpuDifficulty === 'master' ? '最強CPU読み中…' : 'CPU思考中…')
+            : '相手の番 (P2)');
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-pink-500/20 text-pink-300 border border-pink-400/40 whitespace-nowrap';
       }
     }
 
-    function getMoveArrowGlyph(dr, dc) {
-      if (dr === -1) return '↑';
-      if (dr === 1) return '↓';
-      if (dc === -1) return '←';
-      if (dc === 1) return '→';
-      return '';
-    }
-
-    /**
-     * Updates only the pieces/cancers inside each persistent cell.
-     * Never called on mouse hover — only when game state actually changes!
-     */
     function renderBoardContents() {
       const g = appState.game;
       for (let r = 0; r < GRID; r++) {
@@ -1505,7 +2148,7 @@
             const arrow = isMover ? getMoveArrowGlyph(data.dr, data.dc) : '';
             content.innerHTML = `
               <div class="cancer-chip ${isMover ? 'cancer-mover' : 'cancer-normal'} ${data.stunned > 0 ? 'cancer-stunned' : ''}">
-                ${isMover ? `<div class="absolute top-0.5 right-0.5 px-1 rounded bg-black/60 text-[8px] font-black text-amber-200 leading-tight">${data.stunned > 0 ? `停${data.stunned}` : `${arrow}1`}</div>` : ''}
+                ${isMover ? `<div class="absolute top-0.5 right-0.5 px-1 rounded bg-black/70 text-[9px] font-black text-amber-200 leading-tight">${data.stunned > 0 ? `停${data.stunned}` : `${arrow}1`}</div>` : ''}
                 <svg viewBox="0 0 36 36" class="w-6 h-6 drop-shadow" fill="none">
                   <path d="M6 12L12 15L18 6L24 15L30 12L27 25L18 31L9 25L6 12Z" fill="${isMover ? '#fdba74' : '#c4b5fd'}" fill-opacity="0.35" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
                   <circle cx="14" cy="20" r="2" fill="#f43f5e"/>
@@ -1519,9 +2162,6 @@
       }
     }
 
-    /**
-     * Lightweight hover/selection preview update (only toggles classes, pills, and preview SVG lines).
-     */
     function updatePreviewOverlay() {
       const g = appState.game;
       if (!g) return;
@@ -1585,6 +2225,7 @@
           const p = g.board[r][c];
           if (!p || p.kind !== 'piece') continue;
           for (const d of p.dirs) {
+            if (!DIR_VEC[d]) continue;
             const nr = r + DIR_VEC[d].dr, nc = c + DIR_VEC[d].dc;
             if (!inBounds(nr, nc)) continue;
             const adj = g.board[nr][nc];
@@ -1632,12 +2273,12 @@
       const has = d => dirs.includes(d);
       const dot = (d) => has(d)
         ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_4px_#fde047]"></span>'
-        : '<span class="w-1 h-1 rounded-full bg-slate-700/70"></span>';
+        : '<span class="w-1 h-1 rounded-full bg-slate-700/60"></span>';
       return `
         <div class="grid grid-cols-3 grid-rows-3 place-items-center w-6 h-6 p-0.5 rounded bg-slate-950/75 border border-slate-600/60">
-          ${dot('NW')}${dot('N')}${dot('NE')}
+          <span></span>${dot('N')}<span></span>
           ${dot('W')}<span class="w-1.5 h-1.5 rounded-sm bg-cyan-400"></span>${dot('E')}
-          ${dot('SW')}${dot('S')}${dot('SE')}
+          <span></span>${dot('S')}<span></span>
         </div>
       `;
     }
@@ -1698,7 +2339,9 @@
 
       if (g.gameOver) { info.textContent = g.endReason; return; }
       if (!isMyTurn()) {
-        info.textContent = appState.mode === 'cpu' ? 'CPUが思考中です…' : '相手のターンです。しばらくお待ちください…';
+        info.textContent = appState.mode === 'cpu'
+          ? (appState.cpuDifficulty === 'master' ? '最強（鬼）CPUが数手先を読んでいます…' : 'CPUが思考中です…')
+          : '相手のターンです。しばらくお待ちください…';
         return;
       }
       if (!activeDef) { info.textContent = '手札の駒を選んでください'; return; }
@@ -1737,7 +2380,7 @@
       } else {
         banner.className = 'py-5 px-4 bg-gradient-to-br from-pink-600 to-slate-800 border-b border-white/15';
         title.textContent = 'DEFEAT...';
-        sub.textContent = '相手の勝利';
+        sub.textContent = appState.mode === 'cpu' ? `CPU（${getDiffLabel()}）の勝利` : '相手の勝利';
       }
 
       document.getElementById('result-reason').textContent = g.endReason;
@@ -1795,9 +2438,24 @@
     }
 
     /* -------------------------------------------------------------------
-       10. INITIALIZATION & EVENTS
+       11. INITIALIZATION & EVENTS
     ------------------------------------------------------------------- */
     initBoardGridOnce();
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.select();
+        appState.cpuDifficulty = btn.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          b.classList.remove('btn-rose', 'btn-gold', 'btn-cyan');
+          b.classList.add('btn-slate');
+        });
+        btn.classList.remove('btn-slate');
+        if (appState.cpuDifficulty === 'master') btn.classList.add('btn-rose');
+        else if (appState.cpuDifficulty === 'strong') btn.classList.add('btn-gold');
+        else btn.classList.add('btn-cyan');
+      });
+    });
 
     document.getElementById('btn-create-room').addEventListener('click', () => { sfx.select(); createOnlineRoom(); });
     document.getElementById('btn-join-room').addEventListener('click', () => { sfx.select(); joinOnlineRoom(); });
