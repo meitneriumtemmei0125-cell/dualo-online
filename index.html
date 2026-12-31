@@ -561,7 +561,7 @@
         </div>
         <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
           <div class="font-black text-amber-300 mb-1">2. キャンサーを倒してPt獲得＆90°回転</div>
-          <p>キャンサーのマスに<strong>「自分の駒＋流れ込む連結パワー ≧ 数値」</strong>で配置すると撃破＆元の数値分のPtを獲得！<br>
+          <p>毎試合ランダムな位置に<strong>3〜5体（数値10〜20）</strong>のキャンサーが出現します。<strong>「自分の駒＋流れ込む連結パワー ≧ 数値」</strong>で配置すると撃破＆元の数値分のPtを獲得！<br>
           オレンジ色の<strong>移動キャンサー</strong>は毎ラウンド終了時（P2の手番後）に矢印方向へ1マス進みます。前が<strong>盤外・駒・他のキャンサー</strong>で塞がれているときは、<strong>その1ターンをかけて時計回りに90°回転</strong>します。</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700">
@@ -615,7 +615,7 @@
     import { getDatabase, ref, set, get, update, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     /* -------------------------------------------------------------------
-       1. FIREBASE INITIALIZATION (既存プロジェクト接続を維持)
+       1. FIREBASE INITIALIZATION
     ------------------------------------------------------------------- */
     const firebaseConfig = {
       apiKey: "AIzaSyAZyvYhHjQZkm1FZQKye7N0wOwnYZ7Bbkw",
@@ -679,7 +679,6 @@
     const CARD_MAP = Object.fromEntries(CARDS.map(c => [c.id, c]));
     const DEFAULT_DECK_IDS = CARDS.map(c => c.id);
 
-    // 中央の十字4マス（複数キャンサーに同時アクセスできる黄金マス）
     const GOLDEN_MASK = (1 << (1 * 5 + 2)) | (1 << (2 * 5 + 1)) | (1 << (2 * 5 + 3)) | (1 << (3 * 5 + 2));
 
     /* -------------------------------------------------------------------
@@ -746,10 +745,10 @@
     const cellNodes = [];
 
     const appState = {
-      mode: 'lobby',          // 'lobby' | 'online' | 'cpu'
-      cpuDifficulty: 'master', // 'easy' | 'strong' | 'master'
+      mode: 'lobby',
+      cpuDifficulty: 'master',
       roomId: null,
-      myRole: 'p1',           // 'p1' | 'p2'
+      myRole: 'p1',
       selectedHandIdx: 0,
       previewCell: null,
       lastPointerType: 'mouse',
@@ -763,7 +762,6 @@
     function inBounds(r, c) { return r >= 0 && r < GRID && c >= 0 && c < GRID; }
 
     function rotate90CW(dr, dc) {
-      // N(-1,0) -> E(0,1) -> S(1,0) -> W(0,-1) -> N(-1,0)
       return { dr: dc, dc: -dr };
     }
 
@@ -791,18 +789,60 @@
       return id;
     }
 
+    /**
+     * 毎試合ランダムなキャンサー配置を生成
+     * - 体数：3〜5体
+     * - 位置：5×5のランダムな空きマス
+     * - 数値（HP/Pt）：10〜20
+     * - 移動タイプ：1〜2体（向きは盤内方向からランダム）
+     */
+    function generateRandomCancers() {
+      const count = 3 + Math.floor(Math.random() * 3); // 3〜5体
+      const allCells = [];
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          allCells.push({ r, c });
+        }
+      }
+      const picked = shuffle(allCells).slice(0, count);
+      const moverCount = count >= 4 ? (Math.random() < 0.5 ? 1 : 2) : 1;
+
+      const namesLow  = ['ホッパー', 'パペット'];
+      const namesMid  = ['クレスト', 'レイダー'];
+      const namesHigh = ['フィーラー', 'デストロイヤー'];
+
+      return picked.map((pos, idx) => {
+        const isMover = idx < moverCount;
+        const hp = 10 + Math.floor(Math.random() * 11); // 10〜20
+        let dr = 0, dc = 0;
+        if (isMover) {
+          const validDirs = DIR_LIST
+            .map(d => DIR_VEC[d])
+            .filter(v => inBounds(pos.r + v.dr, pos.c + v.dc));
+          const chosen = validDirs[Math.floor(Math.random() * validDirs.length)];
+          dr = chosen.dr;
+          dc = chosen.dc;
+        }
+        let name = 'ノッカー';
+        if (!isMover) {
+          const pool = hp <= 12 ? namesLow : hp <= 16 ? namesMid : namesHigh;
+          name = pool[Math.floor(Math.random() * pool.length)];
+        }
+        return {
+          r: pos.r,
+          c: pos.c,
+          type: isMover ? 'mover' : 'normal',
+          hp,
+          dr,
+          dc,
+          name
+        };
+      });
+    }
+
     function createInitialGameState() {
       const board = Array.from({ length: GRID }, () => Array(GRID).fill(null));
-
-      const cancers = [
-        { r: 0, c: 2, type: 'mover',  hp: 8,  dr: 1,  dc: 0, name: 'ノッカー' },
-        { r: 1, c: 1, type: 'normal', hp: 3,  dr: 0,  dc: 0, name: 'ホッパー' },
-        { r: 1, c: 3, type: 'normal', hp: 6,  dr: 0,  dc: 0, name: 'クレスト' },
-        { r: 2, c: 2, type: 'normal', hp: 12, dr: 0,  dc: 0, name: 'フィーラー' },
-        { r: 3, c: 1, type: 'normal', hp: 5,  dr: 0,  dc: 0, name: 'パペット' },
-        { r: 3, c: 3, type: 'normal', hp: 9,  dr: 0,  dc: 0, name: 'レイダー' },
-        { r: 4, c: 2, type: 'mover',  hp: 8,  dr: -1, dc: 0, name: 'ノッカー' }
-      ];
+      const cancers = generateRandomCancers();
 
       for (const c of cancers) {
         board[c.r][c.c] = {
@@ -832,7 +872,7 @@
         gameOver: false,
         winner: null,
         endReason: '',
-        lastLog: '対戦スタート！先攻（P1）のターンです',
+        lastLog: `キャンサー${cancers.length}体出現！先攻（P1）のターンです`,
         lastMove: null,
         moveSeq: 0
       };
@@ -959,11 +999,6 @@
       return false;
     }
 
-    /**
-     * 移動キャンサー処理：
-     * 前が空いていれば1マス前進。
-     * 前が盤外・駒・他のキャンサーで塞がれていれば、1ターンかけて時計回りに90°回転する。
-     */
     function moveCancers(board, events = null) {
       const movers = [];
       for (let r = 0; r < GRID; r++) {
@@ -1329,9 +1364,6 @@
       return v;
     }
 
-    /**
-     * P2視点の盤面評価関数（高いほどCPU有利）
-     */
     function evaluateBoard(board, p1Score, p2Score, p2Hand, p1Unseen, p1HandSize, nextTurn, remPts, terminal, winner) {
       if (terminal || remPts === 0 || p1Score > p2Score + remPts || p2Score > p1Score + remPts) {
         const w = winner || (p2Score > p1Score ? 'p2' : p1Score > p2Score ? 'p1' : 'draw');
@@ -1342,7 +1374,6 @@
 
       let score = (p2Score - p1Score) * 24.0;
 
-      // キャンサー・空きマスのフロー計算（事前キャッシュ）
       let hasHighCancer = false;
       let hasMover = false;
       let p2Pieces = 0;
@@ -1397,7 +1428,6 @@
         const ratio1 = Math.min(1, f1 / hp);
         score += pts * (4.2 * ratio2 * ratio2 - 4.9 * ratio1 * ratio1);
 
-        // P2が今すぐ倒せるか
         let p2CanKill = false;
         for (let i = 0; i < p2Hand.length; i++) {
           if (canCardKillAt(board, r, c, 'p2', CARD_MAP[p2Hand[i]], f2)) {
@@ -1409,7 +1439,6 @@
           score += pts * (nextTurn === 'p2' ? 9.5 : 4.3);
         }
 
-        // P1が今すぐ倒せる厳密確率（カンティングのみ・カンニングなし）
         if (h1 > 0 && nUnseen > 0) {
           let killCards = 0;
           for (let i = 0; i < nUnseen; i++) {
@@ -1421,7 +1450,6 @@
           }
         }
 
-        // キャンサーに隣接する空きマス（発射台）の制御
         for (let i = 0; i < 4; i++) {
           const nr = r + DIR_DR[i], nc = c + DIR_DC[i];
           if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) continue;
@@ -1432,7 +1460,6 @@
           }
         }
 
-        // 移動キャンサーの次ターン移動先/90°回転先予測
         if (cell.cancerType === 'mover' && cell.stunned === 0) {
           let mr = r + cell.dr, mc = c + cell.dc;
           if (!(mr >= 0 && mr < 5 && mc >= 0 && mc < 5 && board[mr][mc] === null)) {
@@ -1447,7 +1474,6 @@
         }
       }
 
-      // 盤上の駒の矢印効率＆黄金マス制御
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
           const cell = board[r][c];
@@ -1461,7 +1487,7 @@
             if (!(dMask & (1 << i))) continue;
             const nr = r + DIR_DR[i], nc = c + DIR_DC[i];
             if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) {
-              score -= 0.72 * sign; // 盤外へ向く無駄矢印
+              score -= 0.72 * sign;
               continue;
             }
             const adj = board[nr][nc];
@@ -1472,13 +1498,12 @@
             } else if (adj.owner === cell.owner) {
               score += 1.15 * sign;
             } else {
-              score -= 0.35 * sign; // 敵駒にブロックされている矢印
+              score -= 0.35 * sign;
             }
           }
         }
       }
 
-      // 手札温存価値（切り札やスキルを無駄撃ちしないための微調整）
       let p2Res = 0;
       for (let i = 0; i < p2Hand.length; i++) {
         p2Res += cardReserveValue(CARD_MAP[p2Hand[i]], hasHighCancer, hasMover, p2Pieces);
@@ -1592,7 +1617,6 @@
       if (moves.length === 0) return null;
       if (moves.length === 1) return moves[0];
 
-      // 1-ply 全候補評価＋即勝利チェック
       let bestInstantWin = null;
       let bestInstantMargin = -Infinity;
       const candidates = [];
@@ -1617,7 +1641,6 @@
 
       candidates.sort((a, b) => b.preScore - a.preScore);
 
-      // 撃破手は全部残し、それ以外から上位16手を厳選
       const beam = [];
       const seenKey = new Set();
       for (const c of candidates) {
@@ -1639,7 +1662,6 @@
         return beam[0].m;
       }
 
-      // Depth 2: P1の残りカードプールから厳密確率（順序統計）で最悪の反撃を期待値計算
       for (const cand of beam) {
         if (cand.s.terminal) {
           cand.d2Score = cand.preScore;
@@ -1669,7 +1691,6 @@
 
       beam.sort((a, b) => b.d2Score - a.d2Score);
 
-      // Depth 3: 上位6手について「P2 → P1最危険の反撃 → P2の追い打ち」を読み切る
       const topK3 = beam.slice(0, 6);
       let d3RefinedCount = 0;
 
